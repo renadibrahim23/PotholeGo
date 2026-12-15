@@ -1,6 +1,6 @@
 # Pothole Go
 
-Civic non-profit platform. Milestone 1: Donation module (repair campaigns).
+Civic non-profit platform with donation and event management modules.
 
 - **Backend:** Spring Boot (Java 17+), port 8080
 - **Frontend:** React + Vite, port 5173
@@ -10,6 +10,7 @@ Civic non-profit platform. Milestone 1: Donation module (repair campaigns).
 
 1. **Database settings.** make sure the variables are in `.env` file.
    Project Settings → Database → Connection string → JDBC.
+   Run `database/schema.sql` in the Supabase SQL Editor to create the project tables and lookup data.
 2. **Open in IntelliJ.** Use File → Open and select this folder's `pom.xml` → Open as Project.
    Wait for the Maven download to finish. No Maven install is needed: the project uses the
    Maven wrapper (`mvnw`), pinned to Maven 3.9.9, which IntelliJ 2024.2 can import.
@@ -58,6 +59,7 @@ Logins are kept in server memory, so everyone has to log in again after the back
 | Donate | Campaigns → Donate, with Online, Check and In-kind. A receipt appears |
 | My Panel | Your donations, receipts and profile editing |
 | Admin Panel | Log in as the demo admin: stats, campaign create/edit/delete, remove donations, change roles |
+| Events | As admin, create, publish, edit, or cancel events. Residents can register and receive a simulated confirmation; admins can mark attendance. Attended residents can print a certificate. |
 | Persistence | Restart the backend: everything is still there (also visible in Supabase's Table Editor) |
 
 ## Troubleshooting
@@ -76,7 +78,10 @@ Logins are kept in server memory, so everyone has to log in again after the back
 | Users | `users`, plus `admins` or `residents` to match the role |
 | Campaigns | `campaigns` (the model's `title` is the `name` column) |
 | Donations | `donations` plus `online_donations`, `check_donations` or `in_kind_donations` |
+| Events | `events` and `event_registrations` |
 | Lookups | `roles`, `donation_types` |
+
+`database/schema.sql` is the source of truth for the database tables used by the implemented modules.
 
 ## API
 
@@ -89,8 +94,22 @@ Logins are kept in server memory, so everyone has to log in again after the back
 | | GET | `/api/donations/history` | Logged in |
 | UserPanelController | GET | `/api/user/donations` | Logged in |
 | | GET | `/api/user/donations/{id}/receipt` | Owner or Admin |
+| | GET | `/api/user/tax-statement?year={year}` | Logged in |
 | | PUT | `/api/user/profile` | Logged in |
 | AdminPanelController | GET | `/api/admin/statistics`, `/api/admin/users` | Admin |
 | | POST/PUT/DELETE | `/api/admin/campaigns[/{id}]` | Admin |
 | | DELETE | `/api/admin/donations/{id}` | Admin |
 | | PUT | `/api/admin/users/{id}/role` | Admin (roles: Admin, Resident) |
+| EventController | GET | `/api/events[/{id}]` | Public (published events only) |
+| | GET | `/api/admin/events` | Admin |
+| | POST/PUT | `/api/admin/events[/{id}]` | Admin |
+| | PUT | `/api/admin/events/{id}/status` | Admin (publish or cancel) |
+| | POST | `/api/events/{id}/registrations` | Resident (paid tickets use simulated payment strategies) |
+| | GET | `/api/events/{id}/ticket` | Resident (own registration) |
+| | GET | `/api/events/{id}/certificate` | Resident with recorded attendance |
+| | GET | `/api/admin/events/{id}/attendees` | Admin |
+| | POST | `/api/admin/events/{id}/attendees/{registrationId}/attend` | Admin (mark attendee present) |
+
+## Document generation
+
+Printable plain-text documents share `DocumentGenerator.generate(Map<String, Object>)`, which concatenates each document's header, body, and footer. Receipt, tax, ticket, and attendance-certificate generators each fetch their required data from the map. Certificates are available to residents after an admin records their attendance.

@@ -3,6 +3,7 @@ import { api } from './api.js'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
 import Campaigns from './pages/Campaigns.jsx'
+import Events from './pages/Events.jsx'
 import UserPanel from './pages/UserPanel.jsx'
 import AdminPanel from './pages/AdminPanel.jsx'
 
@@ -43,6 +44,7 @@ export default function App() {
   const tabs = [
     { key: 'landing', label: 'Home' },
     { key: 'campaigns', label: 'Campaigns' },
+    { key: 'events', label: 'Events' },
     ...(user ? [{ key: 'user', label: 'My Panel' }] : []),
     ...(isAdmin ? [{ key: 'admin', label: 'Admin Panel' }] : []),
   ]
@@ -79,6 +81,7 @@ export default function App() {
         {current === 'landing' && <Landing user={user} onNavigate={setPage} onLogin={goLogin} />}
         {current === 'login' && <Login onLoggedIn={onLoggedIn} />}
         {current === 'campaigns' && <Campaigns user={user} onLogin={() => goLogin('campaigns')} />}
+        {current === 'events' && <Events user={user} onLogin={() => goLogin('events')} />}
         {current === 'user' && <UserPanel user={user} onUserChange={setUser} />}
         {current === 'admin' && <AdminPanel user={user} />}
       </main>

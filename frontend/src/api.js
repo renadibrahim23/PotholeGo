@@ -8,11 +8,14 @@ async function request(method, url, body) {
     let message = `Request failed (${res.status})`
     try {
       const err = await res.json()
-      if (err.message) message = err.message
+      if (typeof err.message === 'string' && err.message) message = err.message
+      else if (typeof err.detail === 'string' && err.detail) message = err.detail
     } catch {
       // body was not JSON
     }
-    throw new Error(message)
+    const error = new Error(message)
+    error.status = res.status
+    throw error
   }
   if (res.status === 204) return null
   const type = res.headers.get('Content-Type') || ''
@@ -30,6 +33,21 @@ export const api = {
   campaigns: () => request('GET', '/api/campaigns'),
   campaign: (id) => request('GET', `/api/campaigns/${id}`),
   donate: (d) => request('POST', '/api/donations', d),
+
+  // EventController
+  events: () => request('GET', '/api/events'),
+  adminEvents: () => request('GET', '/api/admin/events'),
+  createEvent: (event) => request('POST', '/api/admin/events', event),
+  updateEvent: (id, event) => request('PUT', `/api/admin/events/${id}`, event),
+  updateEventStatus: (id, status) =>
+    request('PUT', `/api/admin/events/${id}/status`, { status }),
+  registerEvent: (id, paymentMethod) =>
+    request('POST', `/api/events/${id}/registrations`, { paymentMethod }),
+  myEventTicket: (id) => request('GET', `/api/events/${id}/ticket`),
+  eventCertificate: (id) => request('GET', `/api/events/${id}/certificate`),
+  eventAttendees: (id) => request('GET', `/api/admin/events/${id}/attendees`),
+  markEventAttended: (eventId, registrationId) =>
+    request('POST', `/api/admin/events/${eventId}/attendees/${registrationId}/attend`),
 
   // UserPanelController
   myDonations: () => request('GET', '/api/user/donations'),

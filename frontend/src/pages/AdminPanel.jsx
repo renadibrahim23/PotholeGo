@@ -1,21 +1,37 @@
 import { useEffect, useState } from 'react'
 import { api, egp } from '../api.js'
 import { DonationTable, ProgressBar, Stat } from '../components.jsx'
+import EventAttendance from './EventAttendance.jsx'
 
 export default function AdminPanel({ user }) {
   const [dash, setDash] = useState(null)
   const [users, setUsers] = useState([])
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // null, 'new', or a campaign
-    const [notes, setNotes] = useState({ channel: 'Email', entries: [] })
+  const [notes, setNotes] = useState({ channel: 'Email', entries: [] })
+  const [events, setEvents] = useState([])
+  const [eventsError, setEventsError] = useState('')
+  const [editingEvent, setEditingEvent] = useState(null)
+  const [attendingEvent, setAttendingEvent] = useState(null)
 
   const load = () =>
     Promise.all([api.statistics(), api.users()])
       .then(([d, u]) => { setDash(d); setUsers(u) })
       .catch((e) => setError(e.message))
+  const loadNotifications = () =>
+    api.notifications().then(setNotes).catch((e) => setError(e.message))
+  const updateNotificationChannel = (channel) =>
+    api.setChannel(channel).then(setNotes).catch((e) => setError(e.message))
   useEffect(() => { load() }, [])
+  useEffect(() => { loadNotifications() }, [])
+
+  const loadEvents = () =>
+    api.adminEvents().then(setEvents).catch((e) => setEventsError(e.message))
+  useEffect(() => { loadEvents() }, [])
 
   const run = (p) => p.then(load).catch((e) => setError(e.message))
+  const runEvent = (p) =>
+    p.then(loadEvents).catch((e) => setEventsError(e.message))
 
   if (!dash) return error ? <div className="error">{error}</div> : <p className="muted">Loading…</p>
 
@@ -69,6 +85,55 @@ export default function AdminPanel({ user }) {
         </table>
       </div>
 
+      <div className="section-head">
+        <h2>Events</h2>
+        <button className="primary" onClick={() => setEditingEvent('new')}>+ New event</button>
+      </div>
+      {eventsError && <div className="error">{eventsError}</div>}
+      {events.length === 0 ? (
+        <p className="muted">No events yet.</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Title</th><th>Type</th><th>Starts</th><th>Location</th><th>Ticket</th><th>Status</th><th /></tr>
+            </thead>
+            <tbody>
+              {events.map((event) => (
+                <tr key={event.id}>
+                  <td>{event.title}</td>
+                  <td>{formatEventType(event.type)}</td>
+                  <td>{new Date(event.startsAt).toLocaleString()}</td>
+                  <td>{event.location}</td>
+                  <td>{event.ticketPrice === 0 ? 'Free' : egp(event.ticketPrice)}</td>
+                  <td><span className="badge">{event.status}</span></td>
+                  <td className="actions">
+                    <button onClick={() => setAttendingEvent(event)}>Attendees</button>
+                    {event.status !== 'CANCELLED' && (
+                      <button onClick={() => setEditingEvent(event)}>Edit</button>
+                    )}
+                    {event.status === 'DRAFT' && (
+                      <button className="primary" onClick={() => runEvent(api.updateEventStatus(event.id, 'PUBLISHED'))}>
+                        Publish
+                      </button>
+                    )}
+                    {event.status !== 'CANCELLED' && (
+                      <button
+                        className="danger"
+                        onClick={() => confirm(`Cancel "${event.title}"?`) &&
+                          runEvent(api.updateEventStatus(event.id, 'CANCELLED'))}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <h2>Recent donations</h2>
       <DonationTable
         donations={dash.recentDonations}
@@ -115,17 +180,17 @@ export default function AdminPanel({ user }) {
             <div>
                 <label style={{ display: 'inline-block', marginRight: '0.5rem' }}>
                     Channel{' '}
-                    <select value={notes.channel} onChange={(e) => run(api.setChannel(e.target.value))}>
+                    <select value={notes.channel} onChange={(e) => updateNotificationChannel(e.target.value)}>
                         <option>Email</option>
                         <option>SMS</option>
                         <option>Push</option>
                     </select>
                 </label>
-                <button onClick={load}>Refresh</button>
+                <button onClick={loadNotifications}>Refresh</button>
             </div>
         </div>
         {notes.entries.length === 0 ? (
-            <p className="muted">No notifications sent yet. They are sent to donors after each donation.</p>
+            <p className="muted">No notifications sent yet. Notifications are sent after donations and event registrations.</p>
         ) : (
             <div className="table-wrap">
                 <table>
@@ -150,7 +215,83 @@ export default function AdminPanel({ user }) {
           }
         />
       )}
+      {editingEvent && (
+        <EventForm
+          event={editingEvent === 'new' ? null : editingEvent}
+          onClose={() => setEditingEvent(null)}
+          onSave={(body) =>
+            (editingEvent === 'new'
+              ? api.createEvent(body)
+              : api.updateEvent(editingEvent.id, body))
+              .then(() => { setEditingEvent(null); return loadEvents() })
+          }
+        />
+      )}
+      {attendingEvent && (
+        <EventAttendance
+          event={attendingEvent}
+          onClose={() => setAttendingEvent(null)}
+        />
+      )}
     </section>
+  )
+}
+
+function formatEventType(type) {
+  return {
+    FUNDRAISER: 'Fundraiser',
+    WORKSHOP: 'Workshop',
+    OUTREACH_PROGRAM: 'Outreach program',
+  }[type] || type
+}
+
+function EventForm({ event, onClose, onSave }) {
+  const [form, setForm] = useState({
+    title: event?.title ?? '',
+    description: event?.description ?? '',
+    type: event?.type ?? 'FUNDRAISER',
+    startsAt: event?.startsAt?.slice(0, 16) ?? '',
+    endsAt: event?.endsAt?.slice(0, 16) ?? '',
+    location: event?.location ?? '',
+    ticketPrice: event?.ticketPrice ?? 0,
+  })
+  const [error, setError] = useState('')
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
+
+  const submit = (e) => {
+    e.preventDefault()
+    setError('')
+    onSave({ ...form, ticketPrice: Number(form.ticketPrice) }).catch((err) => setError(err.message))
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <form className="modal wide" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <h2>{event ? 'Edit event' : 'New event'}</h2>
+        <label>Title<input value={form.title} onChange={set('title')} required /></label>
+        <label>Description<textarea value={form.description} onChange={set('description')} required /></label>
+        <label>Type
+          <select value={form.type} onChange={set('type')}>
+            <option value="FUNDRAISER">Fundraiser</option>
+            <option value="WORKSHOP">Workshop</option>
+            <option value="OUTREACH_PROGRAM">Outreach program</option>
+          </select>
+        </label>
+        <div className="two">
+          <label>Starts<input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} required /></label>
+          <label>Ends<input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} required /></label>
+        </div>
+        <label>Location<input value={form.location} onChange={set('location')} required /></label>
+        <label>Ticket price (EGP; use 0 for free)
+          <input type="number" min="0" step="0.01" value={form.ticketPrice} onChange={set('ticketPrice')} required />
+        </label>
+        {error && <div className="error">{error}</div>}
+        <div className="row-end">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button className="primary" type="submit">{event ? 'Save changes' : 'Save as draft'}</button>
+        </div>
+      </form>
+    </div>
   )
 }
 

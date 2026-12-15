@@ -43,13 +43,6 @@ public class DonationController {
             "check", new CheckDonationCreator()::createDonation,
             "inkind", new InkindDonationCreator());
 
-    // Strategy: how an online donation is paid (request field "paymentMethod")
-    private static final Map<String, PaymentStrategy> PAYMENTS = Map.of(
-            "card", new CardPaymentStrategy(),
-            "wallet", new WalletPaymentStrategy(),
-            "bank", new BankTransferPaymentStrategy());
-
-
     private final CampaignRepository campaigns;
     private final DonationRepository repo;
     private final UserRepository users;
@@ -121,10 +114,8 @@ public class DonationController {
                 requireAmount(req);
                 String method = req.paymentMethod() == null || req.paymentMethod().isBlank()
                         ? "card" : req.paymentMethod().trim().toLowerCase();
-                PaymentStrategy strategy = PAYMENTS.get(method);
-                if (strategy == null) {
-                    throw badRequest("Payment method must be Card, Wallet or Bank");
-                }
+                PaymentStrategy strategy = PaymentStrategies.find(method)
+                        .orElseThrow(() -> badRequest("Payment method must be Card, Wallet or Bank"));
                 PaymentResult paid = new PaymentProcessor(strategy).process(donor, req.amount());
                 if (!paid.success()) {
                     throw badRequest(paid.message());

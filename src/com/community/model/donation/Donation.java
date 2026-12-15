@@ -1,9 +1,10 @@
 package com.community.model.donation;
 import java.time.LocalDate;
+import java.util.Map;
 
+import com.community.template.ReceiptDocumentGenerator;
 import com.community.model.lookup.DonationType;
 import com.community.model.user.User;
-import java.time.format.DateTimeFormatter;
 
 public abstract class Donation {
     // MORSI TODO
@@ -29,22 +30,7 @@ public abstract class Donation {
     public abstract double getAmount();
 
     public String generateReceipt() {
-        String thick = "========================================\n";
-        String thin  = "----------------------------------------\n";
-
-        return thick
-            + "            DONATION RECEIPT\n"
-            + thick
-            + String.format("Receipt No : #%06d%n", id)
-            + String.format("Date       : %s%n", date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")))
-            + thin
-            + String.format("Donor      : %s%n", donor.getName())
-            + String.format("Campaign   : %s%n", campaign.getTitle())
-            + String.format("Type       : %s%n", type.getName())
-            + getReceiptDetails()
-            + thin
-            + "    Thank you for your generosity!\n"
-            + thick;
+        return new ReceiptDocumentGenerator().generate(Map.of("donation", this));
     }
 
     public static int getSerialCounter() {
