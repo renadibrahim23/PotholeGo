@@ -64,6 +64,30 @@ export const api = {
   users: () => request('GET', '/api/admin/users'),
   changeRole: (id, role) => request('PUT', `/api/admin/users/${id}/role`, { role }),
 
+  // Beneficiary management (admin)
+  beneficiaryManagement: () => request('GET', '/api/admin/beneficiaries'),
+  createBeneficiary: (beneficiary) => request('POST', '/api/admin/beneficiaries', beneficiary),
+  updateBeneficiaryActive: (id, active) =>
+    request('PUT', `/api/admin/beneficiaries/${id}/active`, { active }),
+  createBeneficiaryNeed: (id, need) =>
+    request('POST', `/api/admin/beneficiaries/${id}/needs`, need),
+  updateBeneficiaryNeedStatus: (id, status) =>
+    request('PUT', `/api/admin/beneficiaries/needs/${id}`, { status }),
+  createCommunityProgram: (program) =>
+    request('POST', '/api/admin/beneficiaries/programs', program),
+  deleteCommunityProgram: (id) =>
+    request('DELETE', `/api/admin/beneficiaries/programs/${id}`),
+  enrollBeneficiary: (programId, beneficiaryId) =>
+    request('POST', `/api/admin/beneficiaries/programs/${programId}/enrollments`, { beneficiaryId }),
+  updateProgramEnrollmentStatus: (id, status) =>
+    request('PUT', `/api/admin/beneficiaries/enrollments/${id}/status`, { status }),
+  createResourceService: (resourceService) =>
+    request('POST', '/api/admin/beneficiaries/resources-services', resourceService),
+  createDistribution: (enrollmentId, distribution) =>
+    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/distributions`, distribution),
+  createImpactAssessment: (enrollmentId, assessment) =>
+    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/assessments`, assessment),
+
   // NotificationController (admin)
   notifications: () => request('GET', '/api/notifications'),
   setChannel: (channel) => request('PUT', '/api/notifications/channel', { channel }),

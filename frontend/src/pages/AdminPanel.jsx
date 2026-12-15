@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react'
 import { api, egp } from '../api.js'
 import { DonationTable, ProgressBar, Stat } from '../components.jsx'
 import EventAttendance from './EventAttendance.jsx'
+import BeneficiaryManagement from './BeneficiaryManagement.jsx'
+
+const adminSections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'campaigns', label: 'Campaigns' },
+  { id: 'events', label: 'Events' },
+  { id: 'donations', label: 'Donations' },
+  { id: 'users', label: 'Users' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'beneficiaries', label: 'Beneficiaries' },
+]
 
 export default function AdminPanel({ user }) {
   const [dash, setDash] = useState(null)
   const [users, setUsers] = useState([])
   const [error, setError] = useState('')
+  const [activeSection, setActiveSection] = useState('overview')
   const [editing, setEditing] = useState(null) // null, 'new', or a campaign
   const [notes, setNotes] = useState({ channel: 'Email', entries: [] })
   const [events, setEvents] = useState([])
@@ -36,175 +48,220 @@ export default function AdminPanel({ user }) {
   if (!dash) return error ? <div className="error">{error}</div> : <p className="muted">Loading…</p>
 
   return (
-    <section>
+    <section className="admin-panel">
       <h1>Admin panel</h1>
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
-      <div className="stats">
-        <Stat label="Total raised" value={egp(dash.totalRaised)} />
-        <Stat label="Campaigns" value={dash.campaignCount} />
-        <Stat label="Fully funded" value={dash.campaignsFunded} />
-        <Stat label="Donations" value={dash.donationCount} />
-      </div>
-      {Object.keys(dash.donationsByType).length > 0 && (
-        <p className="muted">
-          By type:{' '}
-          {Object.entries(dash.donationsByType).map(([t, n]) => (
-            <span key={t} className={`badge ${t.toLowerCase()}`}>{t}: {n}</span>
+      <div className="admin-layout">
+        <nav className="admin-sidebar" aria-label="Admin sections">
+          {adminSections.map((section) => (
+            <button
+              key={section.id}
+              className={activeSection === section.id ? 'admin-sidebar-link active' : 'admin-sidebar-link'}
+              aria-current={activeSection === section.id ? 'page' : undefined}
+              onClick={() => setActiveSection(section.id)}
+            >
+              {section.label}
+            </button>
           ))}
-        </p>
-      )}
+        </nav>
+        <div className="admin-section-content">
+          {activeSection === 'overview' && (
+            <>
+              <h2>Overview</h2>
+              <div className="stats">
+                <Stat label="Total raised" value={egp(dash.totalRaised)} />
+                <Stat label="Campaigns" value={dash.campaignCount} />
+                <Stat label="Fully funded" value={dash.campaignsFunded} />
+                <Stat label="Donations" value={dash.donationCount} />
+              </div>
+              {Object.keys(dash.donationsByType).length > 0 && (
+                <p className="muted">
+                  By type:{' '}
+                  {Object.entries(dash.donationsByType).map(([t, n]) => (
+                    <span key={t} className={`badge ${t.toLowerCase()}`}>{t}: {n}</span>
+                  ))}
+                </p>
+              )}
+            </>
+          )}
 
-      <div className="section-head">
-        <h2>Campaigns</h2>
-        <button className="primary" onClick={() => setEditing('new')}>+ New campaign</button>
-      </div>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr><th>#</th><th>Title</th><th style={{ width: '34%' }}>Progress</th><th>Donations</th><th /></tr>
-          </thead>
-          <tbody>
-            {dash.campaigns.map((c) => (
-              <tr key={c.id}>
-                <td>{c.id}</td>
-                <td>{c.title}</td>
-                <td><ProgressBar campaign={c} /></td>
-                <td>{c.donationCount}</td>
-                <td className="actions">
-                  <button onClick={() => setEditing(c)}>Edit</button>
-                  <button
-                    className="danger"
-                    onClick={() => confirm(`Delete "${c.title}"?`) && run(api.deleteCampaign(c.id))}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="section-head">
-        <h2>Events</h2>
-        <button className="primary" onClick={() => setEditingEvent('new')}>+ New event</button>
-      </div>
-      {eventsError && <div className="error">{eventsError}</div>}
-      {events.length === 0 ? (
-        <p className="muted">No events yet.</p>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Title</th><th>Type</th><th>Starts</th><th>Location</th><th>Ticket</th><th>Status</th><th /></tr>
-            </thead>
-            <tbody>
-              {events.map((event) => (
-                <tr key={event.id}>
-                  <td>{event.title}</td>
-                  <td>{formatEventType(event.type)}</td>
-                  <td>{new Date(event.startsAt).toLocaleString()}</td>
-                  <td>{event.location}</td>
-                  <td>{event.ticketPrice === 0 ? 'Free' : egp(event.ticketPrice)}</td>
-                  <td><span className="badge">{event.status}</span></td>
-                  <td className="actions">
-                    <button onClick={() => setAttendingEvent(event)}>Attendees</button>
-                    {event.status !== 'CANCELLED' && (
-                      <button onClick={() => setEditingEvent(event)}>Edit</button>
-                    )}
-                    {event.status === 'DRAFT' && (
-                      <button className="primary" onClick={() => runEvent(api.updateEventStatus(event.id, 'PUBLISHED'))}>
-                        Publish
-                      </button>
-                    )}
-                    {event.status !== 'CANCELLED' && (
-                      <button
-                        className="danger"
-                        onClick={() => confirm(`Cancel "${event.title}"?`) &&
-                          runEvent(api.updateEventStatus(event.id, 'CANCELLED'))}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h2>Recent donations</h2>
-      <DonationTable
-        donations={dash.recentDonations}
-        actions={(d) => (
-          <button
-            className="danger"
-            title="Remove a bounced check or a pledge that never arrived"
-            onClick={() => confirm(`Remove donation #${d.id}?`) && run(api.removeDonation(d.id))}
-          >
-            Remove
-          </button>
-        )}
-      />
-
-      <h2>Users</h2>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr><th>#</th><th>Name</th><th>Email</th><th>Role</th></tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>{u.id}</td>
-                <td>{u.name}</td>
-                <td>{u.email}</td>
-                <td>
-                  {u.id === user.id ? (
-                    <span className="badge">{u.role} (you)</span>
-                  ) : (
-                    <select value={u.role} onChange={(e) => run(api.changeRole(u.id, e.target.value))}>
-                      <option>Resident</option>
-                      <option>Admin</option>
-                    </select>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-        <div className="section-head">
-            <h2>Notifications</h2>
-            <div>
-                <label style={{ display: 'inline-block', marginRight: '0.5rem' }}>
-                    Channel{' '}
-                    <select value={notes.channel} onChange={(e) => updateNotificationChannel(e.target.value)}>
-                        <option>Email</option>
-                        <option>SMS</option>
-                        <option>Push</option>
-                    </select>
-                </label>
-                <button onClick={loadNotifications}>Refresh</button>
-            </div>
-        </div>
-        {notes.entries.length === 0 ? (
-            <p className="muted">No notifications sent yet. Notifications are sent after donations and event registrations.</p>
-        ) : (
-            <div className="table-wrap">
+          {activeSection === 'campaigns' && (
+            <>
+              <div className="section-head">
+                <h2>Campaigns</h2>
+                <button className="primary" onClick={() => setEditing('new')}>+ New campaign</button>
+              </div>
+              <div className="table-wrap">
                 <table>
+                  <thead>
+                    <tr><th>#</th><th>Title</th><th style={{ width: '34%' }}>Progress</th><th>Donations</th><th /></tr>
+                  </thead>
+                  <tbody>
+                    {dash.campaigns.map((c) => (
+                      <tr key={c.id}>
+                        <td>{c.id}</td>
+                        <td>{c.title}</td>
+                        <td><ProgressBar campaign={c} /></td>
+                        <td>{c.donationCount}</td>
+                        <td className="actions">
+                          <button onClick={() => setEditing(c)}>Edit</button>
+                          <button
+                            className="danger"
+                            onClick={() => confirm(`Delete "${c.title}"?`) && run(api.deleteCampaign(c.id))}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {activeSection === 'events' && (
+            <>
+              <div className="section-head">
+                <h2>Events</h2>
+                <button className="primary" onClick={() => setEditingEvent('new')}>+ New event</button>
+              </div>
+              {eventsError && <div className="error">{eventsError}</div>}
+              {events.length === 0 ? (
+                <p className="muted">No events yet.</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
                     <thead>
-                    <tr><th>Notification log (newest first)</th></tr>
+                      <tr><th>Title</th><th>Type</th><th>Starts</th><th>Location</th><th>Ticket</th><th>Status</th><th /></tr>
                     </thead>
                     <tbody>
-                    {notes.entries.slice(0, 30).map((n, i) => (
-                        <tr key={i}><td>{n}</td></tr>
-                    ))}
+                      {events.map((event) => (
+                        <tr key={event.id}>
+                          <td>{event.title}</td>
+                          <td>{formatEventType(event.type)}</td>
+                          <td>{new Date(event.startsAt).toLocaleString()}</td>
+                          <td>{event.location}</td>
+                          <td>{event.ticketPrice === 0 ? 'Free' : egp(event.ticketPrice)}</td>
+                          <td><span className="badge">{event.status}</span></td>
+                          <td className="actions">
+                            <button onClick={() => setAttendingEvent(event)}>Attendees</button>
+                            {event.status !== 'CANCELLED' && (
+                              <button onClick={() => setEditingEvent(event)}>Edit</button>
+                            )}
+                            {event.status === 'DRAFT' && (
+                              <button className="primary" onClick={() =>
+                                runEvent(api.updateEventStatus(event.id, 'PUBLISHED'))}>
+                                Publish
+                              </button>
+                            )}
+                            {event.status !== 'CANCELLED' && (
+                              <button
+                                className="danger"
+                                onClick={() => confirm(`Cancel "${event.title}"?`) &&
+                                  runEvent(api.updateEventStatus(event.id, 'CANCELLED'))}
+                              >
+                                Cancel
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
+          {activeSection === 'donations' && (
+            <>
+              <h2>Recent donations</h2>
+              <DonationTable
+                donations={dash.recentDonations}
+                actions={(d) => (
+                  <button
+                    className="danger"
+                    title="Remove a bounced check or a pledge that never arrived"
+                    onClick={() => confirm(`Remove donation #${d.id}?`) && run(api.removeDonation(d.id))}
+                  >
+                    Remove
+                  </button>
+                )}
+              />
+            </>
+          )}
+
+          {activeSection === 'users' && (
+            <>
+              <h2>Users</h2>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>#</th><th>Name</th><th>Email</th><th>Role</th></tr>
+                  </thead>
+                  <tbody>
+                    {users.map((u) => (
+                      <tr key={u.id}>
+                        <td>{u.id}</td>
+                        <td>{u.name}</td>
+                        <td>{u.email}</td>
+                        <td>
+                          {u.id === user.id ? (
+                            <span className="badge">{u.role} (you)</span>
+                          ) : (
+                            <select value={u.role} onChange={(e) => run(api.changeRole(u.id, e.target.value))}>
+                              <option>Resident</option>
+                              <option>Admin</option>
+                            </select>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
-            </div>
-        )}
+              </div>
+            </>
+          )}
+
+          {activeSection === 'notifications' && (
+            <>
+              <div className="section-head">
+                <h2>Notifications</h2>
+                <div className="notification-controls">
+                  <label>
+                    Channel
+                    <select value={notes.channel} onChange={(e) => updateNotificationChannel(e.target.value)}>
+                      <option>Email</option>
+                      <option>SMS</option>
+                      <option>Push</option>
+                    </select>
+                  </label>
+                  <button onClick={loadNotifications}>Refresh</button>
+                </div>
+              </div>
+              {notes.entries.length === 0 ? (
+                <p className="muted">No notifications sent yet. Notifications are sent after donations and event registrations.</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Notification log (newest first)</th></tr></thead>
+                    <tbody>
+                      {notes.entries.slice(0, 30).map((n, i) => (
+                        <tr key={i}><td>{n}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
+          {activeSection === 'beneficiaries' && (
+            <BeneficiaryManagement users={users} campaigns={dash.campaigns} />
+          )}
+        </div>
+      </div>
       {editing && (
         <CampaignForm
           campaign={editing === 'new' ? null : editing}

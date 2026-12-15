@@ -55,7 +55,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <button className="brand" onClick={() => setPage('landing')}>
-          <span className="logo">●</span> Pothole Go
+          <img className="brand-logo" src="/logo.png" alt="Pothole Go" />
         </button>
         <nav>
           {tabs.map((t) => (
