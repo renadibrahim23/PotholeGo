@@ -211,3 +211,39 @@ label input, label textarea { margin-top: 4px; color: var(--text); }
   .program-participant { flex-direction: column; align-items: stretch; }
   .program-participant label { min-width: 0; }
 }
+
+/* ---------- volunteer module ---------- */
+.badge.task-open { background: #e7f1ff; color: #1c5fc7; }
+.badge.task-full { background: #fff4e6; color: #c2470a; }
+.badge.task-completed { background: #e6f6ea; color: #2b8a3e; }
+.badge.task-cancelled { background: #f1f3f5; color: #868e96; }
+tr.undone td { color: var(--muted); text-decoration: line-through; }
+tr.undone td .badge { text-decoration: none; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- notifications bell and inbox ---------- */
+.tab.bell { position: relative; display: inline-flex; align-items: center; padding: 7px 10px; }
+.bell-count { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; }
+.inbox { list-style: none; padding: 0; margin: 16px 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.inbox li { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.inbox li:last-child { border-bottom: none; }
+.inbox li.unread { background: #fff8f2; box-shadow: inset 3px 0 0 var(--brand); }
+.inbox .muted { font-size: 0.8rem; margin-top: 4px; }
+
+/* ---------- home page photo ---------- */
+.hero { position: relative; overflow: hidden; background: #262a31 url('./assets/pothole.jpg') center 60% / cover no-repeat; }
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(16, 19, 25, 0.92) 0%, rgba(16, 19, 25, 0.72) 45%, rgba(16, 19, 25, 0.25) 100%);
+}
+.hero-inner { position: relative; }
+
+/* ---------- printing: only the receipt / certificate / ticket ---------- */
+#print-area { display: none; }
+@media print {
+  #root { display: none !important; }
+  #print-area {
+    display: block; margin: 0; white-space: pre-wrap;
+    font-family: Consolas, 'Courier New', monospace; font-size: 11pt; line-height: 1.5; color: #000;
+  }
+}

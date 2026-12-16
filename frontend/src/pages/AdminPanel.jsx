@@ -3,6 +3,7 @@ import { api, egp } from '../api.js'
 import { DonationTable, ProgressBar, Stat } from '../components.jsx'
 import EventAttendance from './EventAttendance.jsx'
 import BeneficiaryManagement from './BeneficiaryManagement.jsx'
+import VolunteerAdmin from './VolunteerAdmin.jsx'
 
 const adminSections = [
   { id: 'overview', label: 'Overview' },
@@ -10,6 +11,7 @@ const adminSections = [
   { id: 'events', label: 'Events' },
   { id: 'donations', label: 'Donations' },
   { id: 'users', label: 'Users' },
+  { id: 'volunteers', label: 'Volunteers' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'beneficiaries', label: 'Beneficiaries' },
 ]
@@ -191,6 +193,8 @@ export default function AdminPanel({ user }) {
               />
             </>
           )}
+
+          {activeSection === 'volunteers' && <VolunteerAdmin />}
 
           {activeSection === 'users' && (
             <>
