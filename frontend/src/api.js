@@ -64,41 +64,29 @@ export const api = {
   users: () => request('GET', '/api/admin/users'),
   changeRole: (id, role) => request('PUT', `/api/admin/users/${id}/role`, { role }),
 
-  // VolunteerController: my volunteer profile
-  volunteerSkills: () => request('GET', '/api/volunteers/skills'),
-  myVolunteer: () => request('GET', '/api/volunteers/me'), // null if not a volunteer yet
-  becomeVolunteer: (v) => request('POST', '/api/volunteers/me', v),
-  updateVolunteer: (v) => request('PUT', '/api/volunteers/me', v),
-  addMySkill: (skillId) => request('POST', `/api/volunteers/me/skills/${skillId}`),
-  removeMySkill: (skillId) => request('DELETE', `/api/volunteers/me/skills/${skillId}`),
-  myVolunteerTasks: () => request('GET', '/api/volunteers/me/tasks'),
-  myVolunteerHours: () => request('GET', '/api/volunteers/me/hours'),
-  myVolunteerCertificate: () => request('GET', '/api/volunteers/me/certificate'),
-
-  // VolunteerController: admin
-  adminVolunteers: () => request('GET', '/api/admin/volunteers'),
-  removeVolunteer: (id) => request('DELETE', `/api/admin/volunteers/${id}`),
-  volunteerCertificate: (id) => request('GET', `/api/admin/volunteers/${id}/certificate`),
-  volunteerTasks: () => request('GET', '/api/admin/volunteers/tasks'),
-  createVolunteerTask: (t) => request('POST', '/api/admin/volunteers/tasks', t),
-  updateVolunteerTask: (id, t) => request('PUT', `/api/admin/volunteers/tasks/${id}`, t),
-  deleteVolunteerTask: (id) => request('DELETE', `/api/admin/volunteers/tasks/${id}`),
-  taskMatches: (id) => request('GET', `/api/admin/volunteers/tasks/${id}/matches`),
-  taskVolunteers: (id) => request('GET', `/api/admin/volunteers/tasks/${id}/volunteers`),
-  assignVolunteer: (taskId, volunteerId) =>
-    request('POST', `/api/admin/volunteers/tasks/${taskId}/assign`, { volunteerId }),
-  unassignVolunteer: (taskId, volunteerId) =>
-    request('POST', `/api/admin/volunteers/tasks/${taskId}/unassign`, { volunteerId }),
-  completeVolunteerTask: (id) => request('POST', `/api/admin/volunteers/tasks/${id}/complete`),
-  cancelVolunteerTask: (id) => request('POST', `/api/admin/volunteers/tasks/${id}/cancel`),
-  logVolunteerHours: (h) => request('POST', '/api/admin/volunteers/hours', h),
-  undoVolunteerAction: () => request('POST', '/api/admin/volunteers/undo'),
-  volunteerHistory: () => request('GET', '/api/admin/volunteers/history'),
-
-  // InboxController: my in-app notifications (the bell)
-  inbox: () => request('GET', '/api/inbox'),
-  inboxUnread: () => request('GET', '/api/inbox/unread-count'),
-  inboxRead: () => request('POST', '/api/inbox/read'),
+  // Beneficiary management (admin)
+  beneficiaryManagement: () => request('GET', '/api/admin/beneficiaries'),
+  createBeneficiary: (beneficiary) => request('POST', '/api/admin/beneficiaries', beneficiary),
+  updateBeneficiaryActive: (id, active) =>
+    request('PUT', `/api/admin/beneficiaries/${id}/active`, { active }),
+  createBeneficiaryNeed: (id, need) =>
+    request('POST', `/api/admin/beneficiaries/${id}/needs`, need),
+  updateBeneficiaryNeedStatus: (id, status) =>
+    request('PUT', `/api/admin/beneficiaries/needs/${id}`, { status }),
+  createCommunityProgram: (program) =>
+    request('POST', '/api/admin/beneficiaries/programs', program),
+  deleteCommunityProgram: (id) =>
+    request('DELETE', `/api/admin/beneficiaries/programs/${id}`),
+  enrollBeneficiary: (programId, beneficiaryId) =>
+    request('POST', `/api/admin/beneficiaries/programs/${programId}/enrollments`, { beneficiaryId }),
+  updateProgramEnrollmentStatus: (id, status) =>
+    request('PUT', `/api/admin/beneficiaries/enrollments/${id}/status`, { status }),
+  createResourceService: (resourceService) =>
+    request('POST', '/api/admin/beneficiaries/resources-services', resourceService),
+  createDistribution: (enrollmentId, distribution) =>
+    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/distributions`, distribution),
+  createImpactAssessment: (enrollmentId, assessment) =>
+    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/assessments`, assessment),
 
   // NotificationController (admin)
   notifications: () => request('GET', '/api/notifications'),
