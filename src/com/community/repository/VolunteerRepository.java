@@ -371,6 +371,8 @@ public class VolunteerRepository implements VolunteerService {
         Date date = rs.getDate("task_date");
         t.setTaskDate(date == null ? null : date.toLocalDate());
         t.setVolunteersNeeded(rs.getInt("volunteers_needed"));
+        // the saved status picks the State object (OpenState, FullState, ...)
+        t.setStatus(VolunteerTask.Status.valueOf(rs.getString("status")));
         int skillId = rs.getInt("skill_id");
         if (!rs.wasNull()) {
             t.setRequiredSkill(new Skill(skillId, rs.getString("skill_name")));
