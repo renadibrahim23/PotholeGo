@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, egp } from '../api.js'
-import { Receipt } from '../components.jsx'
+import { Receipt, printDocument } from '../components.jsx'
 
 const formatType = (type) => ({
   FUNDRAISER: 'Fundraiser',
@@ -168,7 +168,7 @@ function RegistrationDetailsModal({ ticket, certificateError, onCertificate, onC
           {ticket.checkedInAt && (
             <button onClick={() => onCertificate(ticket.eventId)}>Attendance certificate</button>
           )}
-          <button onClick={() => window.print()}>Print ticket</button>
+          <button onClick={() => printDocument(ticket.document)}>Print ticket</button>
           <button className="primary" onClick={onClose}>Done</button>
         </div>
       </div>

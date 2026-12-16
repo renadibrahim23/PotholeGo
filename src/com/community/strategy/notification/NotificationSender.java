@@ -11,6 +11,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import com.community.repository.NotificationInboxRepository;
+
 // Strategy context. A Spring singleton, so the donation code and the admin
 // panel share one sender (and therefore one active channel).
 @Component
@@ -25,6 +27,13 @@ public class NotificationSender {
             "push", new PushStrategy());
 
     private volatile NotificationStrategy strategy = CHANNELS.get("email"); // default
+
+    // every message is also kept in the user's in-app inbox (the bell), whatever the channel
+    private final NotificationInboxRepository inbox;
+
+    public NotificationSender(NotificationInboxRepository inbox) {
+        this.inbox = inbox;
+    }
 
     public void setStrategy(NotificationStrategy s) {
         this.strategy = s;
@@ -51,6 +60,14 @@ public class NotificationSender {
                 + current.getClass().getSimpleName().replace("Strategy", "")
                 + " -> " + to.getName() + ": " + msg
                 + (ok ? "" : " (FAILED)"));
+        if (to.getId() > 0) {
+            try {
+                inbox.add(to.getId(), msg);
+            } catch (RuntimeException e) {
+                // the channel message was already sent; a missing inbox entry must not fail the action
+                System.err.println("Could not save in-app notification: " + e.getMessage());
+            }
+        }
         return ok;
     }
 

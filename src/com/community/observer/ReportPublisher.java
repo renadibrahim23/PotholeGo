@@ -12,7 +12,7 @@ public class ReportPublisher implements Publisher {
     public void unsubscribe(Subscriber s) { subscribers.remove(s); }
 
     @Override
-    public void notifyDonors() {
+    public void notifySubscribers() {
         for (Subscriber s : new ArrayList<>(subscribers)) s.update();
     }
 }

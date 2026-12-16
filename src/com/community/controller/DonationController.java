@@ -173,7 +173,7 @@ public class DonationController {
                     publisher.subscribe(new DonorSubscriber(d.getDonor(), campaign, sender));
                 }
             }
-            publisher.notifyDonors();
+            publisher.notifySubscribers();
         } catch (RuntimeException e) {
             System.err.println("Notification failed: " + e.getMessage());
         }

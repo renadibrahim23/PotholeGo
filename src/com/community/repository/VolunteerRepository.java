@@ -96,7 +96,7 @@ public class VolunteerRepository implements VolunteerService {
                 rs.next();
                 return rs.getInt(1);
             } catch (SQLException e) {
-                throw new IllegalStateException("Could not log hours", e);
+                throw new IllegalStateException("Could not log hours: " + e.getMessage(), e);
             }
         }
     }
@@ -166,6 +166,9 @@ public class VolunteerRepository implements VolunteerService {
     public void delete(int volunteerId) {
         synchronized (db) {
             try {
+                // their places free up: FULL tasks they were on go back to OPEN
+                db.execute("UPDATE volunteer_tasks SET status = 'OPEN' WHERE status = 'FULL' "
+                        + "AND id IN (SELECT task_id FROM task_assignments WHERE volunteer_id = ?)", volunteerId);
                 db.execute("DELETE FROM volunteers WHERE user_id = ?", volunteerId);
             } catch (SQLException e) {
                 throw new IllegalStateException("Could not delete volunteer", e);

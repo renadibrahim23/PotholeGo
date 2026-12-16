@@ -17,7 +17,7 @@ public class CampaignPublisher implements Publisher{
     }
 
     @Override
-    public void notifyDonors(){
+    public void notifySubscribers(){
         for(Subscriber s : donors){
             s.update();
         }

@@ -26,6 +26,19 @@ export function Stat({ label, value }) {
   )
 }
 
+// Prints only the given document text: it is copied into a block outside the app,
+// and the print styles hide the app, so the document prints once with no buttons
+export function printDocument(text) {
+  let area = document.getElementById('print-area')
+  if (!area) {
+    area = document.createElement('pre')
+    area.id = 'print-area'
+    document.body.appendChild(area)
+  }
+  area.textContent = text
+  window.print()
+}
+
 export function Receipt({ text, onClose }) {
   if (!text) return null
   return (
@@ -33,7 +46,7 @@ export function Receipt({ text, onClose }) {
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
         <pre className="receipt">{text}</pre>
         <div className="row-end">
-          <button onClick={() => window.print()}>Print</button>
+          <button onClick={() => printDocument(text)}>Print</button>
           <button className="primary" onClick={onClose}>Close</button>
         </div>
       </div>

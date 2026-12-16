@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, egp } from '../api.js'
 import { DonationTable, ProgressBar, Stat } from '../components.jsx'
 import EventAttendance from './EventAttendance.jsx'
+import VolunteerAdmin from './VolunteerAdmin.jsx'
 
 export default function AdminPanel({ user }) {
   const [dash, setDash] = useState(null)
@@ -133,6 +134,8 @@ export default function AdminPanel({ user }) {
           </table>
         </div>
       )}
+
+      <VolunteerAdmin />
 
       <h2>Recent donations</h2>
       <DonationTable
