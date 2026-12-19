@@ -155,6 +155,22 @@ classDiagram
     NotificationController ..> AuthController : requireAdmin
 
     %% =========================================
+    %% STRATEGY (Payment, shared with Events)
+    %% =========================================
+    class PaymentStrategy
+    class PaymentProcessor
+    class PaymentStrategies
+    class PaymentResult
+    class CardPaymentStrategy
+    class WalletPaymentStrategy
+    class BankTransferPaymentStrategy
+    PaymentStrategy <|.. CardPaymentStrategy
+    PaymentStrategy <|.. WalletPaymentStrategy
+    PaymentStrategy <|.. BankTransferPaymentStrategy
+    PaymentProcessor o-- PaymentStrategy
+    PaymentStrategies ..> PaymentStrategy : resolves method
+
+    %% =========================================
     %% IN-APP NOTIFICATIONS (the bell)
     %% =========================================
     class InboxMessage {
@@ -256,11 +272,37 @@ classDiagram
     class VolunteerFacade
     class BeneficiaryController
     class LookupController
+    class Campaign
+    class CampaignRepository
+    class District
+    class DistrictRepository
+    class Event
+    class EventType
+    class EventStatus
+    class EventRegistration
+    class EventRepository
+    class EventRegistrationRepository
+    class EventView
+    class EventTicketView
+    class EventAttendeeView
+    class Beneficiary
+    class BeneficiaryType
+    class BeneficiaryNeed
+    class NeedPriority
+    class NeedStatus
+    class CommunityProgram
+    class ProgramEnrollment
+    class EnrollmentStatus
+    class ResourceService
+    class ResourceServiceType
+    class Distribution
+    class ImpactAssessment
+    class BeneficiaryRepository
     ReportController ..> AuthController : requireUser
     DonationController ..> AuthController : requireUser
     AdminPanelController ..> AuthController : requireAdmin
     UserPanelController ..> AuthController : requireUser
-    EventController ..> AuthController : requireUser
+    EventController ..> AuthController : resident/admin access
     VolunteerController ..> AuthController : requireUser / requireAdmin
     BeneficiaryController ..> AuthController : requireAdmin
     LookupController ..> AuthController : requireAdmin
@@ -272,6 +314,36 @@ classDiagram
     VolunteerFacade ..> VolunteerTaskPublisher : notifies team
     VolunteerFacade ..> VolunteerCertificateGenerator : certificate
     UserPanelController ..> SecurityBeans : uses encoder
+    %% Event module: payments use Strategy; ticket and certificate output use Template Method.
+    EventController --> EventRepository
+    EventController --> EventRegistrationRepository
+    EventController --> DistrictRepository
+    EventController --> NotificationSender
+    EventController ..> PaymentStrategies : resolves paid-ticket method
+    EventController ..> PaymentProcessor : paid registration (Strategy)
+    EventTicketView ..> TicketDocumentGenerator : ticket (Template Method)
+    EventController ..> AttendanceCertificateGenerator : certificate (Template Method)
+    Event "1" -- "*" EventRegistration
+    Event "*" --> "0..1" District
+    Event "*" --> "0..1" Admin : createdBy
+    EventRegistration "*" --> "1" User
+    EventController ..> EventView : returns
+    EventController ..> EventTicketView : returns
+    EventController ..> EventAttendeeView : returns
+    %% Beneficiary module: MVC management; program deletion cascades to its enrollment records.
+    BeneficiaryController --> BeneficiaryRepository
+    BeneficiaryController --> CampaignRepository : optional program campaign
+    BeneficiaryController --> UserRepository
+    BeneficiaryRepository --> DatabaseConnection
+    Beneficiary "1" -- "*" BeneficiaryNeed
+    Beneficiary "1" -- "*" ProgramEnrollment
+    Beneficiary "*" --> "0..1" User : residentUserId
+    Beneficiary "*" --> "0..1" District : districtId
+    CommunityProgram "1" *-- "*" ProgramEnrollment
+    CommunityProgram "*" --> "0..1" Campaign
+    ProgramEnrollment "1" *-- "*" Distribution
+    ProgramEnrollment "1" *-- "*" ImpactAssessment
+    Distribution "*" --> "1" ResourceService
 
     %% =========================================
     %% COLOURS (one per pattern, same in every diagram)
@@ -282,6 +354,13 @@ classDiagram
     style EmailStrategy fill:#CFE2F3,stroke:#1C4587
     style SMSStrategy fill:#CFE2F3,stroke:#1C4587
     style PushStrategy fill:#CFE2F3,stroke:#1C4587
+    style PaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style PaymentProcessor fill:#CFE2F3,stroke:#1C4587
+    style PaymentStrategies fill:#CFE2F3,stroke:#1C4587
+    style PaymentResult fill:#CFE2F3,stroke:#1C4587
+    style CardPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style WalletPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style BankTransferPaymentStrategy fill:#CFE2F3,stroke:#1C4587
     %% Observer - green
     style Publisher fill:#D9EAD3,stroke:#274E13
     style Subscriber fill:#D9EAD3,stroke:#274E13
@@ -317,6 +396,10 @@ classDiagram
     style VolunteerController fill:#FFF2CC,stroke:#7F6000
     style BeneficiaryController fill:#FFF2CC,stroke:#7F6000
     style LookupController fill:#FFF2CC,stroke:#7F6000
+    %% MVC View - teal
+    style EventView fill:#D0E0E3,stroke:#0C343D
+    style EventTicketView fill:#D0E0E3,stroke:#0C343D
+    style EventAttendeeView fill:#D0E0E3,stroke:#0C343D
     %% Model + Repositories - grey
     style User fill:#EFEFEF,stroke:#434343
     style Resident fill:#EFEFEF,stroke:#434343
@@ -327,3 +410,26 @@ classDiagram
     style UserRepository fill:#EFEFEF,stroke:#434343
     style NotificationInboxRepository fill:#EFEFEF,stroke:#434343
     style SecurityBeans fill:#EFEFEF,stroke:#434343
+    style Campaign fill:#EFEFEF,stroke:#434343
+    style CampaignRepository fill:#EFEFEF,stroke:#434343
+    style District fill:#EFEFEF,stroke:#434343
+    style DistrictRepository fill:#EFEFEF,stroke:#434343
+    style Event fill:#EFEFEF,stroke:#434343
+    style EventType fill:#EFEFEF,stroke:#434343
+    style EventStatus fill:#EFEFEF,stroke:#434343
+    style EventRegistration fill:#EFEFEF,stroke:#434343
+    style EventRepository fill:#EFEFEF,stroke:#434343
+    style EventRegistrationRepository fill:#EFEFEF,stroke:#434343
+    style Beneficiary fill:#EFEFEF,stroke:#434343
+    style BeneficiaryType fill:#EFEFEF,stroke:#434343
+    style BeneficiaryNeed fill:#EFEFEF,stroke:#434343
+    style NeedPriority fill:#EFEFEF,stroke:#434343
+    style NeedStatus fill:#EFEFEF,stroke:#434343
+    style CommunityProgram fill:#EFEFEF,stroke:#434343
+    style ProgramEnrollment fill:#EFEFEF,stroke:#434343
+    style EnrollmentStatus fill:#EFEFEF,stroke:#434343
+    style ResourceService fill:#EFEFEF,stroke:#434343
+    style ResourceServiceType fill:#EFEFEF,stroke:#434343
+    style Distribution fill:#EFEFEF,stroke:#434343
+    style ImpactAssessment fill:#EFEFEF,stroke:#434343
+    style BeneficiaryRepository fill:#EFEFEF,stroke:#434343

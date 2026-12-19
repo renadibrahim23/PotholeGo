@@ -37,6 +37,7 @@ export const api = {
   // EventController
   events: () => request('GET', '/api/events'),
   adminEvents: () => request('GET', '/api/admin/events'),
+  adminDistricts: () => request('GET', '/api/admin/districts'),
   createEvent: (event) => request('POST', '/api/admin/events', event),
   updateEvent: (id, event) => request('PUT', `/api/admin/events/${id}`, event),
   updateEventStatus: (id, status) =>

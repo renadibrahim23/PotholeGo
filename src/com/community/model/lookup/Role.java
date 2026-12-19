@@ -4,6 +4,7 @@ public class Role {
     // names as stored in the roles table; donors register as Residents
     public static final String ADMIN = "Admin";
     public static final String RESIDENT = "Resident";
+    public static final String VOLUNTEER = "Volunteer";
 
     private int id;
     private String name;

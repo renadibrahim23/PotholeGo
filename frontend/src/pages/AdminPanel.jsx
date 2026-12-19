@@ -135,7 +135,7 @@ export default function AdminPanel({ user }) {
                 <div className="table-wrap">
                   <table>
                     <thead>
-                      <tr><th>Title</th><th>Type</th><th>Starts</th><th>Location</th><th>Ticket</th><th>Status</th><th /></tr>
+                      <tr><th>Title</th><th>Type</th><th>Starts</th><th>Location</th><th>District</th><th>Ticket</th><th>Status</th><th /></tr>
                     </thead>
                     <tbody>
                       {events.map((event) => (
@@ -144,6 +144,7 @@ export default function AdminPanel({ user }) {
                           <td>{formatEventType(event.type)}</td>
                           <td>{new Date(event.startsAt).toLocaleString()}</td>
                           <td>{event.location}</td>
+                          <td>{event.districtId ? `#${event.districtId}` : '—'}</td>
                           <td>{event.ticketPrice === 0 ? 'Free' : egp(event.ticketPrice)}</td>
                           <td><span className="badge">{event.status}</span></td>
                           <td className="actions">
@@ -307,6 +308,7 @@ function formatEventType(type) {
 }
 
 function EventForm({ event, onClose, onSave }) {
+  const [districts, setDistricts] = useState([])
   const [form, setForm] = useState({
     title: event?.title ?? '',
     description: event?.description ?? '',
@@ -314,15 +316,24 @@ function EventForm({ event, onClose, onSave }) {
     startsAt: event?.startsAt?.slice(0, 16) ?? '',
     endsAt: event?.endsAt?.slice(0, 16) ?? '',
     location: event?.location ?? '',
+    districtId: event?.districtId ?? '',
     ticketPrice: event?.ticketPrice ?? 0,
   })
   const [error, setError] = useState('')
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
+  useEffect(() => {
+    api.adminDistricts().then(setDistricts).catch((err) => setError(err.message))
+  }, [])
+
   const submit = (e) => {
     e.preventDefault()
     setError('')
-    onSave({ ...form, ticketPrice: Number(form.ticketPrice) }).catch((err) => setError(err.message))
+    onSave({
+      ...form,
+      districtId: form.districtId ? Number(form.districtId) : null,
+      ticketPrice: Number(form.ticketPrice),
+    }).catch((err) => setError(err.message))
   }
 
   return (
@@ -343,6 +354,14 @@ function EventForm({ event, onClose, onSave }) {
           <label>Ends<input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} required /></label>
         </div>
         <label>Location<input value={form.location} onChange={set('location')} required /></label>
+        <label>District (optional)
+          <select value={form.districtId} onChange={set('districtId')}>
+            <option value="">No district</option>
+            {districts.map((district) => (
+              <option key={district.id} value={district.id}>{district.name}</option>
+            ))}
+          </select>
+        </label>
         <label>Ticket price (EGP; use 0 for free)
           <input type="number" min="0" step="0.01" value={form.ticketPrice} onChange={set('ticketPrice')} required />
         </label>

@@ -10,6 +10,8 @@ public class Event {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private String location;
+    private Integer districtId;
+    private Integer createdBy;
     private double ticketPrice;
     private EventStatus status;
 
@@ -85,6 +87,22 @@ public class Event {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public Integer getDistrictId() {
+        return districtId;
+    }
+
+    public void setDistrictId(Integer districtId) {
+        this.districtId = districtId;
+    }
+
+    public Integer getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Integer createdBy) {
+        this.createdBy = createdBy;
     }
 
     public double getTicketPrice() {

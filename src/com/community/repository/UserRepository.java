@@ -31,6 +31,18 @@ public class UserRepository {
     private final DatabaseConnection db = DatabaseConnection.getInstance();
 
     public UserRepository(BCryptPasswordEncoder encoder) {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT 1 FROM roles LIMIT 1")) {
+                if (!rs.next()) {
+                    db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 1, Role.RESIDENT);
+                    db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 2, Role.VOLUNTEER);
+                    db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 3, Role.ADMIN);
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not seed roles", e);
+            }
+        }
+
         if (findAll().stream().noneMatch(u -> Role.ADMIN.equalsIgnoreCase(u.getRole().getName()))) {
             Admin admin = new Admin();
             admin.setName("Pothole Go Admin");

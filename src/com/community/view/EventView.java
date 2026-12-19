@@ -14,6 +14,8 @@ public record EventView(
         LocalDateTime startsAt,
         LocalDateTime endsAt,
         String location,
+        Integer districtId,
+        Integer createdBy,
         double ticketPrice,
         EventStatus status) {
 
@@ -26,6 +28,8 @@ public record EventView(
                 event.getStartsAt(),
                 event.getEndsAt(),
                 event.getLocation(),
+                event.getDistrictId(),
+                event.getCreatedBy(),
                 event.getTicketPrice(),
                 event.getStatus());
     }

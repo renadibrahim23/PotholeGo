@@ -1,0 +1,326 @@
+---
+title: PotholeGo – Events Module
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+    nodePlacementStrategy: BRANDES_KOEPF
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Name-only boxes are shared classes drawn in overview.mmd or donation.mmd.
+
+    %% =========================================
+    %% SHARED (see overview)
+    %% =========================================
+    class User
+    class Admin
+    class District
+    class DatabaseConnection
+    class NotificationSender
+    class AuthController
+    class UserRepository
+
+    %% NotificationSender uses the shared notification-channel Strategy.
+
+    %% =========================================
+    %% MODEL
+    %% =========================================
+    class Event {
+        -int id
+        -String title
+        -String description
+        -EventType type
+        -LocalDateTime startsAt
+        -LocalDateTime endsAt
+        -String location
+        -Integer districtId
+        -Integer createdBy
+        -double ticketPrice
+        -EventStatus status
+        +Event(id int, title String, description String, type EventType, startsAt LocalDateTime, endsAt LocalDateTime, location String, status EventStatus)
+        +Event(id int, title String, description String, type EventType, startsAt LocalDateTime, endsAt LocalDateTime, location String, ticketPrice double, status EventStatus)
+    }
+    class EventType {
+        <<enumeration>>
+        FUNDRAISER
+        WORKSHOP
+        OUTREACH_PROGRAM
+    }
+    class EventStatus {
+        <<enumeration>>
+        DRAFT
+        PUBLISHED
+        CANCELLED
+    }
+    class EventRegistration {
+        -int id
+        -int eventId
+        -int userId
+        -String ticketCode
+        -String paymentMethod
+        -String paymentReference
+        -double amountPaid
+        -LocalDateTime registeredAt
+        -LocalDateTime checkedInAt
+        -Integer checkedInBy
+        -String residentName
+        -String residentEmail
+    }
+    Event --> EventType
+    Event --> EventStatus
+    Event "*" --> "0..1" District : districtId
+    Event "*" --> "0..1" Admin : createdBy
+    Event "1" -- "*" EventRegistration
+    EventRegistration "*" --> "1" User : registered resident
+    EventRegistration "*" --> "0..1" User : checkedInBy (admin)
+
+    %% =========================================
+    %% STRATEGY (paid ticket payments)
+    %% =========================================
+    class PaymentStrategy {
+        <<interface>>
+        +pay(payer User, amount double) PaymentResult
+    }
+    class CardPaymentStrategy
+    class WalletPaymentStrategy
+    class BankTransferPaymentStrategy
+    class PaymentProcessor {
+        -PaymentStrategy strategy
+        +PaymentProcessor(strategy PaymentStrategy)
+        +setStrategy(s PaymentStrategy) void
+        +process(payer User, amount double) PaymentResult
+    }
+    class PaymentStrategies {
+        -Map~String, PaymentStrategy~ METHODS$
+        +find(method String)$ Optional~PaymentStrategy~
+    }
+    class PaymentResult {
+        <<record>>
+        +boolean success
+        +String transactionId
+        +String message
+    }
+    PaymentStrategy <|.. CardPaymentStrategy
+    PaymentStrategy <|.. WalletPaymentStrategy
+    PaymentStrategy <|.. BankTransferPaymentStrategy
+    PaymentProcessor o-- PaymentStrategy
+    PaymentStrategy ..> PaymentResult : returns
+    PaymentStrategies ..> PaymentStrategy : resolves card, wallet, bank
+
+    %% =========================================
+    %% TEMPLATE METHOD (ticket and attendance documents)
+    %% =========================================
+    %% generate() fixes the document workflow; subclasses implement its three hooks.
+    class DocumentGenerator {
+        <<abstract>>
+        +generate(data Map) String
+        #header(data Map)* String
+        #body(data Map)* String
+        #footer(data Map)* String
+    }
+    class TicketDocumentGenerator {
+        <<final>>
+        #header(data Map) String
+        #body(data Map) String
+        #footer(data Map) String
+    }
+    class AttendanceCertificateGenerator {
+        <<final>>
+        #header(data Map) String
+        #body(data Map) String
+        #footer(data Map) String
+    }
+    DocumentGenerator <|-- TicketDocumentGenerator
+    DocumentGenerator <|-- AttendanceCertificateGenerator
+    TicketDocumentGenerator ..> Event
+    TicketDocumentGenerator ..> EventRegistration
+    AttendanceCertificateGenerator ..> Event
+    AttendanceCertificateGenerator ..> EventRegistration
+
+    %% =========================================
+    %% MVC - REPOSITORIES
+    %% =========================================
+    class EventRepository {
+        -DatabaseConnection db
+        +create(event Event) Event
+        +update(event Event) boolean
+        +updateStatus(id int, status EventStatus) boolean
+        +findPublished() List~Event~
+        +findAll() List~Event~
+        +findById(id int) Optional~Event~
+    }
+    class EventRegistrationRepository {
+        -DatabaseConnection db
+        +create(registration EventRegistration) Optional~EventRegistration~
+        +findForEventAndUser(eventId int, userId int) Optional~EventRegistration~
+        +findForEventAndRegistrationId(eventId int, registrationId int) Optional~EventRegistration~
+        +findAttendees(eventId int) List~EventRegistration~
+        +markAttended(eventId int, registrationId int, adminId int) boolean
+    }
+    class DistrictRepository {
+        -DatabaseConnection db
+        +DistrictRepository()
+        +findAll() List~District~
+        +existsById(id int) boolean
+    }
+    EventRepository --> DatabaseConnection
+    EventRepository ..> Event : creates and maps
+    EventRegistrationRepository --> DatabaseConnection
+    EventRegistrationRepository ..> EventRegistration : creates and maps
+    DistrictRepository --> DatabaseConnection
+    DistrictRepository ..> District : creates
+
+    %% =========================================
+    %% MVC - VIEWS
+    %% =========================================
+    class EventView {
+        <<record>>
+        +int id
+        +String title
+        +String description
+        +EventType type
+        +LocalDateTime startsAt
+        +LocalDateTime endsAt
+        +String location
+        +Integer districtId
+        +Integer createdBy
+        +double ticketPrice
+        +EventStatus status
+        +from(event Event)$ EventView
+    }
+    class EventTicketView {
+        <<record>>
+        +int registrationId
+        +int eventId
+        +String eventTitle
+        +EventStatus eventStatus
+        +LocalDateTime startsAt
+        +String location
+        +double amountPaid
+        +String paymentMethod
+        +String paymentReference
+        +LocalDateTime registeredAt
+        +LocalDateTime checkedInAt
+        +String document
+        +from(event Event, registration EventRegistration, attendeeName String)$ EventTicketView
+    }
+    class EventAttendeeView {
+        <<record>>
+        +int registrationId
+        +String residentName
+        +String residentEmail
+        +double amountPaid
+        +String paymentMethod
+        +String paymentReference
+        +LocalDateTime registeredAt
+        +LocalDateTime checkedInAt
+        +from(registration EventRegistration)$ EventAttendeeView
+    }
+    EventView ..> Event : maps
+    EventTicketView ..> Event
+    EventTicketView ..> EventRegistration
+    EventTicketView ..> TicketDocumentGenerator : creates document
+    EventAttendeeView ..> EventRegistration : maps
+
+    %% =========================================
+    %% MVC - CONTROLLER
+    %% =========================================
+    class EventController {
+        -EventRepository events
+        -EventRegistrationRepository registrations
+        -DistrictRepository districts
+        -UserRepository users
+        -NotificationSender notificationSender
+        +publicEvents() List~EventView~
+        +publicEvent(id int) EventView
+        +register(id int, request RegistrationRequest, session HttpSession) EventTicketView
+        +myTicket(id int, session HttpSession) EventTicketView
+        +attendanceCertificate(id int, session HttpSession) String
+        +adminEvents(session HttpSession) List~EventView~
+        +adminDistricts(session HttpSession) List~District~
+        +attendees(id int, session HttpSession) List~EventAttendeeView~
+        +markAttended(id int, registrationId int, session HttpSession) EventAttendeeView
+        +create(request EventRequest, session HttpSession) EventView
+        +update(id int, request EventRequest, session HttpSession) EventView
+        +updateStatus(id int, request StatusRequest, session HttpSession) EventView
+    }
+    class EventRequest {
+        <<record>>
+        +String title
+        +String description
+        +EventType type
+        +LocalDateTime startsAt
+        +LocalDateTime endsAt
+        +String location
+        +Double ticketPrice
+        +Integer districtId
+    }
+    class StatusRequest {
+        <<record>>
+        +EventStatus status
+    }
+    class RegistrationRequest {
+        <<record>>
+        +String paymentMethod
+    }
+    EventController --> EventRepository
+    EventController --> EventRegistrationRepository
+    EventController --> DistrictRepository
+    EventController --> UserRepository
+    EventController --> NotificationSender : confirms registration
+    EventController ..> AuthController : resident/admin access
+    EventController ..> PaymentStrategies : selects paid-ticket strategy
+    EventController ..> PaymentProcessor : processes payment
+    EventController ..> AttendanceCertificateGenerator : certificate (Template Method)
+    EventController ..> EventRequest : accepts
+    EventController ..> StatusRequest : accepts
+    EventController ..> RegistrationRequest : accepts
+    EventController ..> EventView : returns
+    EventController ..> EventTicketView : returns
+    EventController ..> EventAttendeeView : returns
+
+    %% Event lifecycle: DRAFT -> PUBLISHED or CANCELLED; PUBLISHED -> CANCELLED.
+    %% Payment uses Strategy; ticket and attendance output use Template Method.
+
+    %% =========================================
+    %% COLOURS (one per pattern, same in every diagram)
+    %% =========================================
+    %% Strategy - blue
+    style PaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style CardPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style WalletPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style BankTransferPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style PaymentProcessor fill:#CFE2F3,stroke:#1C4587
+    style PaymentStrategies fill:#CFE2F3,stroke:#1C4587
+    style PaymentResult fill:#CFE2F3,stroke:#1C4587
+    style NotificationSender fill:#CFE2F3,stroke:#1C4587
+    %% Template Method - cyan
+    style DocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style TicketDocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style AttendanceCertificateGenerator fill:#CDEFF5,stroke:#0E5E6F
+    %% Singleton - red
+    style DatabaseConnection fill:#F4CCCC,stroke:#990000
+    %% MVC Controller - yellow
+    style EventController fill:#FFF2CC,stroke:#7F6000
+    style AuthController fill:#FFF2CC,stroke:#7F6000
+    %% MVC View - teal
+    style EventView fill:#D0E0E3,stroke:#0C343D
+    style EventTicketView fill:#D0E0E3,stroke:#0C343D
+    style EventAttendeeView fill:#D0E0E3,stroke:#0C343D
+    %% Model + Lookup + Repositories - grey
+    style User fill:#EFEFEF,stroke:#434343
+    style Admin fill:#EFEFEF,stroke:#434343
+    style UserRepository fill:#EFEFEF,stroke:#434343
+    style District fill:#EFEFEF,stroke:#434343
+    style Event fill:#EFEFEF,stroke:#434343
+    style EventType fill:#EFEFEF,stroke:#434343
+    style EventStatus fill:#EFEFEF,stroke:#434343
+    style EventRegistration fill:#EFEFEF,stroke:#434343
+    style EventRepository fill:#EFEFEF,stroke:#434343
+    style EventRegistrationRepository fill:#EFEFEF,stroke:#434343
+    style DistrictRepository fill:#EFEFEF,stroke:#434343
+    style EventRequest fill:#EFEFEF,stroke:#434343
+    style StatusRequest fill:#EFEFEF,stroke:#434343
+    style RegistrationRequest fill:#EFEFEF,stroke:#434343

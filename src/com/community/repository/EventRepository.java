@@ -17,18 +17,20 @@ import com.community.model.event.EventType;
 @Repository
 public class EventRepository {
     private static final String EVENT_COLUMNS =
-            "SELECT id, title, description, event_type, starts_at, ends_at, location, ticket_price, status FROM events ";
+            "SELECT id, title, description, event_type, starts_at, ends_at, location, district_id, created_by, "
+                    + "ticket_price, status FROM events ";
 
     private final DatabaseConnection db = DatabaseConnection.getInstance();
 
     public Event create(Event event) {
         synchronized (db) {
             try (ResultSet rs = db.query(
-                    "INSERT INTO events (title, description, event_type, starts_at, ends_at, location, ticket_price, status) "
-                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                    "INSERT INTO events (title, description, event_type, starts_at, ends_at, location, district_id, "
+                            + "created_by, ticket_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
                     event.getTitle(), event.getDescription(), event.getType().name(),
                     Timestamp.valueOf(event.getStartsAt()), Timestamp.valueOf(event.getEndsAt()),
-                    event.getLocation(), event.getTicketPrice(), event.getStatus().name())) {
+                    event.getLocation(), event.getDistrictId(), event.getCreatedBy(),
+                    event.getTicketPrice(), event.getStatus().name())) {
                 rs.next();
                 event.setId(rs.getInt("id"));
                 return event;
@@ -43,10 +45,10 @@ public class EventRepository {
             try {
                 return db.execute(
                         "UPDATE events SET title = ?, description = ?, event_type = ?, starts_at = ?, "
-                                + "ends_at = ?, location = ?, ticket_price = ? WHERE id = ?",
+                                + "ends_at = ?, location = ?, district_id = ?, ticket_price = ? WHERE id = ?",
                         event.getTitle(), event.getDescription(), event.getType().name(),
                         Timestamp.valueOf(event.getStartsAt()), Timestamp.valueOf(event.getEndsAt()),
-                        event.getLocation(), event.getTicketPrice(), event.getId()) > 0;
+                        event.getLocation(), event.getDistrictId(), event.getTicketPrice(), event.getId()) > 0;
             } catch (SQLException e) {
                 throw new IllegalStateException("Could not update event", e);
             }
@@ -91,7 +93,7 @@ public class EventRepository {
     }
 
     private static Event fromRow(ResultSet rs) throws SQLException {
-        return new Event(
+        Event event = new Event(
                 rs.getInt("id"),
                 rs.getString("title"),
                 rs.getString("description"),
@@ -101,5 +103,10 @@ public class EventRepository {
                 rs.getString("location"),
                 rs.getDouble("ticket_price"),
                 EventStatus.valueOf(rs.getString("status")));
+        int districtId = rs.getInt("district_id");
+        event.setDistrictId(rs.wasNull() ? null : districtId);
+        int createdBy = rs.getInt("created_by");
+        event.setCreatedBy(rs.wasNull() ? null : createdBy);
+        return event;
     }
 }

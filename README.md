@@ -10,7 +10,7 @@ Civic non-profit platform with donation and event management modules.
 
 1. **Database settings.** make sure the variables are in `.env` file.
    Project Settings → Database → Connection string → JDBC.
-   Run `database/schema.sql` in the Supabase SQL Editor to create the project tables and lookup data.
+   Run `database/schema.sql` in the Supabase SQL Editor to create the project tables. Each repository seeds its own lookup rows when it is initialized.
 2. **Open in IntelliJ.** Use File → Open and select this folder's `pom.xml` → Open as Project.
    Wait for the Maven download to finish. No Maven install is needed: the project uses the
    Maven wrapper (`mvnw`), pinned to Maven 3.9.9, which IntelliJ 2024.2 can import.
@@ -43,7 +43,7 @@ Start both, in this order, and keep both running while you test.
 
 ## Accounts
 
-On first start against an empty database the app adds a demo admin and three demo campaigns.
+On startup, `UserRepository`, `DonationRepository`, and `DistrictRepository` ensure the standard roles, donation types, and three Cairo districts exist. On first start against a database with no admin or campaigns, `UserRepository` and `CampaignRepository` add the demo admin and three demo campaigns.
 
 - **Demo admin** (seeded in `UserRepository`): `admin@potholego.org` / `admin123`
 - **Anyone** can sign up from the login page. New accounts get the Resident role.
@@ -59,11 +59,11 @@ Logins are kept in server memory, so everyone has to log in again after the back
 | Donate | Campaigns → Donate, with Online, Check and In-kind. A receipt appears |
 | My Panel | Your donations, receipts and profile editing |
 | Admin Panel | Log in as the demo admin: stats, campaign create/edit/delete, remove donations, change roles |
-| Events | As admin, create, publish, edit, or cancel events. Residents can register and receive a simulated confirmation; admins can mark attendance. Attended residents can print a certificate. |
+| Events | As admin, create, publish, edit, or cancel events, optionally assign a district, and have the creator recorded automatically. Residents can register and receive a simulated confirmation; admins can mark attendance. Attended residents can print a certificate. |
 | Beneficiaries | As admin, add beneficiaries and needs, manage active community programs and enrollments, record distributions, and assess program impact. Deleting a program also deletes its enrollments and their distribution/impact history. Needs can be `OPEN` or `MET`. |
 | Persistence | Restart the backend: everything is still there (also visible in Supabase's Table Editor) |
 
-For an existing database, rerun `database/schema.sql` before using beneficiary management. It adds the tables idempotently; the application does not apply schema changes automatically.
+For an existing database, rerun `database/schema.sql` before using event districts or beneficiary management. It adds the columns/tables idempotently; the application does not apply schema changes automatically.
 
 ## Troubleshooting
 
@@ -81,7 +81,7 @@ For an existing database, rerun `database/schema.sql` before using beneficiary m
 | Users | `users`, plus `admins` or `residents` to match the role |
 | Campaigns | `campaigns` (the model's `title` is the `name` column) |
 | Donations | `donations` plus `online_donations`, `check_donations` or `in_kind_donations` |
-| Events | `events` and `event_registrations` |
+| Events | `events`, `event_registrations`, `districts` |
 | Beneficiaries | `beneficiaries`, `beneficiary_needs`, `community_programs`, `program_enrollments`, `resources_services`, `distributions`, `impact_assessments` |
 | Lookups | `roles`, `donation_types` |
 
@@ -106,6 +106,7 @@ For an existing database, rerun `database/schema.sql` before using beneficiary m
 | | PUT | `/api/admin/users/{id}/role` | Admin (roles: Admin, Resident) |
 | EventController | GET | `/api/events[/{id}]` | Public (published events only) |
 | | GET | `/api/admin/events` | Admin |
+| | GET | `/api/admin/districts` | Admin |
 | | POST/PUT | `/api/admin/events[/{id}]` | Admin |
 | | PUT | `/api/admin/events/{id}/status` | Admin (publish or cancel) |
 | | POST | `/api/events/{id}/registrations` | Resident (paid tickets use simulated payment strategies) |

@@ -43,6 +43,20 @@ public class DonationRepository {
 
     private final DatabaseConnection db = DatabaseConnection.getInstance();
 
+    public DonationRepository() {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT 1 FROM donation_types LIMIT 1")) {
+                if (!rs.next()) {
+                    db.execute("INSERT INTO donation_types (id, name) VALUES (?, ?)", 1, "Online");
+                    db.execute("INSERT INTO donation_types (id, name) VALUES (?, ?)", 2, "Check");
+                    db.execute("INSERT INTO donation_types (id, name) VALUES (?, ?)", 3, "In-Kind");
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not seed donation types", e);
+            }
+        }
+    }
+
     // both rows are written in one statement, so a donation is never half-saved
     public Donation save(Donation d) {
         String sql;

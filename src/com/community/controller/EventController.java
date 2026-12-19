@@ -23,8 +23,10 @@ import com.community.model.event.Event;
 import com.community.model.event.EventRegistration;
 import com.community.model.event.EventStatus;
 import com.community.model.event.EventType;
+import com.community.model.lookup.District;
 import com.community.model.lookup.Role;
 import com.community.model.user.User;
+import com.community.repository.DistrictRepository;
 import com.community.repository.EventRegistrationRepository;
 import com.community.repository.EventRepository;
 import com.community.repository.UserRepository;
@@ -44,14 +46,17 @@ import jakarta.servlet.http.HttpSession;
 public class EventController {
     private final EventRepository events;
     private final EventRegistrationRepository registrations;
+    private final DistrictRepository districts;
     private final UserRepository users;
     private final NotificationSender notificationSender;
 
     public EventController(
-            EventRepository events, EventRegistrationRepository registrations, UserRepository users,
+            EventRepository events, EventRegistrationRepository registrations, DistrictRepository districts,
+            UserRepository users,
             NotificationSender notificationSender) {
         this.events = events;
         this.registrations = registrations;
+        this.districts = districts;
         this.users = users;
         this.notificationSender = notificationSender;
     }
@@ -63,7 +68,8 @@ public class EventController {
             LocalDateTime startsAt,
             LocalDateTime endsAt,
             String location,
-            Double ticketPrice) {
+            Double ticketPrice,
+            Integer districtId) {
     }
 
     public record StatusRequest(EventStatus status) {
@@ -165,6 +171,12 @@ public class EventController {
         return events.findAll().stream().map(EventView::from).toList();
     }
 
+    @GetMapping("/admin/districts")
+    public List<District> adminDistricts(HttpSession session) {
+        AuthController.requireAdmin(session, users);
+        return districts.findAll();
+    }
+
     @GetMapping("/admin/events/{id}/attendees")
     public List<EventAttendeeView> attendees(@PathVariable int id, HttpSession session) {
         AuthController.requireAdmin(session, users);
@@ -196,10 +208,12 @@ public class EventController {
     @PostMapping("/admin/events")
     @ResponseStatus(HttpStatus.CREATED)
     public EventView create(@RequestBody EventRequest request, HttpSession session) {
-        AuthController.requireAdmin(session, users);
+        User admin = AuthController.requireAdmin(session, users);
         validate(request);
+        validateDistrict(request.districtId());
         Event event = fromRequest(request);
         event.setStatus(EventStatus.DRAFT);
+        event.setCreatedBy(admin.getId());
         return EventView.from(events.create(event));
     }
 
@@ -207,6 +221,7 @@ public class EventController {
     public EventView update(@PathVariable int id, @RequestBody EventRequest request, HttpSession session) {
         AuthController.requireAdmin(session, users);
         validate(request);
+        validateDistrict(request.districtId());
         Event event = findEvent(id);
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled events cannot be edited");
@@ -214,6 +229,7 @@ public class EventController {
         Event updated = fromRequest(request);
         updated.setId(id);
         updated.setStatus(event.getStatus());
+        updated.setCreatedBy(event.getCreatedBy());
         if (!events.update(updated)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event " + id + " not found");
         }
@@ -268,6 +284,12 @@ public class EventController {
                 null);
     }
 
+    private void validateDistrict(Integer districtId) {
+        if (districtId != null && !districts.existsById(districtId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected district does not exist");
+        }
+    }
+
     private static void validate(EventRequest request) {
         if (request == null
                 || request.title() == null || request.title().isBlank()
@@ -276,7 +298,8 @@ public class EventController {
                 || request.startsAt() == null || request.endsAt() == null
                 || request.location() == null || request.location().isBlank()
                 || request.ticketPrice() == null || !Double.isFinite(request.ticketPrice())
-                || request.ticketPrice() < 0) {
+                || request.ticketPrice() < 0
+                || request.districtId() != null && request.districtId() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Title, description, type, start and end times, location, and a non-negative ticket price are required");
         }

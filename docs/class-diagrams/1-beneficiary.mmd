@@ -1,0 +1,343 @@
+---
+title: PotholeGo – Beneficiary Management Module
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+    nodePlacementStrategy: BRANDES_KOEPF
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Name-only boxes are shared classes drawn in overview.mmd.
+
+    %% =========================================
+    %% SHARED (see overview)
+    %% =========================================
+    class User
+    class District
+    class Campaign
+    class CampaignRepository
+    class DatabaseConnection
+    class AuthController
+    class UserRepository
+
+    %% =========================================
+    %% MODEL
+    %% =========================================
+    class Beneficiary {
+        -int id
+        -String name
+        -BeneficiaryType type
+        -Integer residentUserId
+        -Integer districtId
+        -String serviceArea
+        -boolean active
+        -LocalDate createdAt
+    }
+    class BeneficiaryType {
+        <<enumeration>>
+        COMMUNITY
+        INDIVIDUAL
+        HOUSEHOLD
+        ORGANIZATION
+    }
+    class BeneficiaryNeed {
+        -int id
+        -int beneficiaryId
+        -Integer reportId
+        -String category
+        -String description
+        -NeedPriority priority
+        -NeedStatus status
+        -LocalDate identifiedAt
+        -LocalDate resolvedAt
+    }
+    class NeedPriority {
+        <<enumeration>>
+        LOW
+        MEDIUM
+        HIGH
+        URGENT
+    }
+    class NeedStatus {
+        <<enumeration>>
+        OPEN
+        MET
+    }
+    class CommunityProgram {
+        -int id
+        -String name
+        -String description
+        -Integer campaignId
+        -ProgramStatus status
+        -LocalDate startsOn
+        -LocalDate endsOn
+    }
+    class ProgramStatus {
+        <<enumeration>>
+        ACTIVE
+    }
+    class ProgramEnrollment {
+        -int id
+        -int programId
+        -int beneficiaryId
+        -EnrollmentStatus status
+        -LocalDate enrolledAt
+        -LocalDate completedAt
+    }
+    class EnrollmentStatus {
+        <<enumeration>>
+        ACTIVE
+        COMPLETED
+        WITHDRAWN
+    }
+    class ResourceService {
+        -int id
+        -String name
+        -String description
+        -ResourceServiceType type
+        -String unit
+        -boolean active
+    }
+    class ResourceServiceType {
+        <<enumeration>>
+        RESOURCE
+        SERVICE
+    }
+    class Distribution {
+        -int id
+        -int enrollmentId
+        -int resourceServiceId
+        -double quantity
+        -LocalDate deliveredAt
+        -int deliveredByUserId
+        -String notes
+    }
+    class ImpactAssessment {
+        -int id
+        -int enrollmentId
+        -String metricName
+        -Double baselineValue
+        -Double followUpValue
+        -String unit
+        -LocalDate assessedAt
+        -int assessedByUserId
+        -String notes
+    }
+
+    %% Need status is OPEN or MET; program status is always ACTIVE.
+    Beneficiary --> BeneficiaryType
+    Beneficiary "1" -- "*" BeneficiaryNeed
+    BeneficiaryNeed --> NeedPriority
+    BeneficiaryNeed --> NeedStatus
+    Beneficiary "*" --> "0..1" User : residentUserId
+    Beneficiary "*" --> "0..1" District : districtId
+    CommunityProgram "*" --> "0..1" Campaign : campaignId
+    CommunityProgram --> ProgramStatus
+    CommunityProgram "1" *-- "*" ProgramEnrollment
+    Beneficiary "1" -- "*" ProgramEnrollment
+    ProgramEnrollment --> EnrollmentStatus
+    ProgramEnrollment "1" *-- "*" Distribution
+    ProgramEnrollment "1" *-- "*" ImpactAssessment
+    Distribution "*" --> "1" ResourceService
+    ResourceService --> ResourceServiceType
+    Distribution "*" --> "1" User : deliveredByUserId
+    ImpactAssessment "*" --> "1" User : assessedByUserId
+
+    %% =========================================
+    %% MVC - REPOSITORY
+    %% =========================================
+    class BeneficiaryRepository {
+        -DatabaseConnection db
+        +findBeneficiaries() List~Beneficiary~
+        +findBeneficiaryById(id int) Optional~Beneficiary~
+        +createBeneficiary(beneficiary Beneficiary) Beneficiary
+        +updateBeneficiaryActive(id int, active boolean) boolean
+        +findNeeds() List~BeneficiaryNeed~
+        +findNeedById(id int) Optional~BeneficiaryNeed~
+        +createNeed(need BeneficiaryNeed) BeneficiaryNeed
+        +updateNeedStatus(id int, status NeedStatus) Optional~BeneficiaryNeed~
+        +findPrograms() List~CommunityProgram~
+        +findProgramById(id int) Optional~CommunityProgram~
+        +createProgram(program CommunityProgram) CommunityProgram
+        +deleteProgramById(id int) boolean
+        +findEnrollments() List~ProgramEnrollment~
+        +findEnrollmentById(id int) Optional~ProgramEnrollment~
+        +createEnrollment(enrollment ProgramEnrollment) Optional~ProgramEnrollment~
+        +updateEnrollmentStatus(id int, status EnrollmentStatus) Optional~ProgramEnrollment~
+        +findResourcesServices() List~ResourceService~
+        +findResourceServiceById(id int) Optional~ResourceService~
+        +findResourceServiceByName(name String) Optional~ResourceService~
+        +createResourceService(resourceService ResourceService) ResourceService
+        +findDistributions() List~Distribution~
+        +createDistribution(distribution Distribution) Distribution
+        +findImpactAssessments() List~ImpactAssessment~
+        +createImpactAssessment(assessment ImpactAssessment) ImpactAssessment
+    }
+    BeneficiaryRepository --> DatabaseConnection
+    BeneficiaryRepository ..> Beneficiary : maps
+    BeneficiaryRepository ..> BeneficiaryNeed : maps
+    BeneficiaryRepository ..> CommunityProgram : maps
+    BeneficiaryRepository ..> ProgramEnrollment : maps
+    BeneficiaryRepository ..> ResourceService : maps
+    BeneficiaryRepository ..> Distribution : maps
+    BeneficiaryRepository ..> ImpactAssessment : maps
+
+    %% =========================================
+    %% MVC - CONTROLLER
+    %% =========================================
+    class BeneficiaryController {
+        -BeneficiaryRepository beneficiaries
+        -CampaignRepository campaigns
+        -UserRepository users
+        +getManagementData(session HttpSession) ManagementData
+        +createBeneficiary(req BeneficiaryRequest, session HttpSession) Beneficiary
+        +updateBeneficiaryActive(id int, req ActiveRequest, session HttpSession) Beneficiary
+        +createNeed(id int, req NeedRequest, session HttpSession) BeneficiaryNeed
+        +updateNeedStatus(id int, req NeedStatusRequest, session HttpSession) BeneficiaryNeed
+        +createProgram(req ProgramRequest, session HttpSession) CommunityProgram
+        +deleteProgram(id int, session HttpSession) void
+        +enrollBeneficiary(id int, req EnrollmentRequest, session HttpSession) ProgramEnrollment
+        +updateEnrollmentStatus(id int, req EnrollmentStatusRequest, session HttpSession) ProgramEnrollment
+        +createResourceService(req ResourceServiceRequest, session HttpSession) ResourceService
+        +createDistribution(id int, req DistributionRequest, session HttpSession) Distribution
+        +createImpactAssessment(id int, req ImpactAssessmentRequest, session HttpSession) ImpactAssessment
+    }
+    class ManagementData {
+        <<record>>
+        +List~Beneficiary~ beneficiaries
+        +List~BeneficiaryNeed~ needs
+        +List~CommunityProgram~ programs
+        +List~ProgramEnrollment~ enrollments
+        +List~ResourceService~ resourcesServices
+        +List~Distribution~ distributions
+        +List~ImpactAssessment~ impactAssessments
+    }
+    class BeneficiaryRequest {
+        <<record>>
+        +String name
+        +BeneficiaryType type
+        +Integer residentUserId
+        +Integer districtId
+        +String serviceArea
+    }
+    class NeedRequest {
+        <<record>>
+        +String category
+        +String description
+        +NeedPriority priority
+        +Integer reportId
+    }
+    class ActiveRequest {
+        <<record>>
+        +Boolean active
+    }
+    class NeedStatusRequest {
+        <<record>>
+        +NeedStatus status
+    }
+    class ProgramRequest {
+        <<record>>
+        +String name
+        +String description
+        +Integer campaignId
+        +LocalDate startsOn
+        +LocalDate endsOn
+    }
+    class EnrollmentRequest {
+        <<record>>
+        +int beneficiaryId
+    }
+    class EnrollmentStatusRequest {
+        <<record>>
+        +EnrollmentStatus status
+    }
+    class ResourceServiceRequest {
+        <<record>>
+        +String name
+        +String description
+        +ResourceServiceType type
+        +String unit
+    }
+    class DistributionRequest {
+        <<record>>
+        +Integer resourceServiceId
+        +Double quantity
+        +LocalDate deliveredAt
+        +String notes
+    }
+    class ImpactAssessmentRequest {
+        <<record>>
+        +String metricName
+        +Double baselineValue
+        +Double followUpValue
+        +String unit
+        +LocalDate assessedAt
+        +String notes
+    }
+    BeneficiaryController --> BeneficiaryRepository
+    BeneficiaryController --> CampaignRepository : validates optional campaign
+    BeneficiaryController --> UserRepository : validates resident and admin
+    BeneficiaryController ..> AuthController : requireAdmin
+    BeneficiaryController ..> ManagementData : returns
+    BeneficiaryController ..> BeneficiaryRequest : accepts
+    BeneficiaryController ..> ActiveRequest : accepts
+    BeneficiaryController ..> NeedRequest : accepts
+    BeneficiaryController ..> NeedStatusRequest : accepts
+    BeneficiaryController ..> ProgramRequest : accepts
+    BeneficiaryController ..> EnrollmentRequest : accepts
+    BeneficiaryController ..> EnrollmentStatusRequest : accepts
+    BeneficiaryController ..> ResourceServiceRequest : accepts
+    BeneficiaryController ..> DistributionRequest : accepts
+    BeneficiaryController ..> ImpactAssessmentRequest : accepts
+    BeneficiaryController ..> Beneficiary : returns
+    BeneficiaryController ..> BeneficiaryNeed : returns
+    BeneficiaryController ..> CommunityProgram : returns
+    BeneficiaryController ..> ProgramEnrollment : returns
+    BeneficiaryController ..> ResourceService : returns
+    BeneficiaryController ..> Distribution : returns
+    BeneficiaryController ..> ImpactAssessment : returns
+
+    %% MVC is the module's organizing pattern; CRUD operations use the repository.
+    %% No additional Strategy, Observer, or Template Method is used in this module.
+
+    %% =========================================
+    %% COLOURS (one per pattern, same in every diagram)
+    %% =========================================
+    %% MVC Controller - yellow
+    style AuthController fill:#FFF2CC,stroke:#7F6000
+    style BeneficiaryController fill:#FFF2CC,stroke:#7F6000
+    %% Singleton - red
+    style DatabaseConnection fill:#F4CCCC,stroke:#990000
+    %% Model + Lookup + Repositories - grey
+    style User fill:#EFEFEF,stroke:#434343
+    style District fill:#EFEFEF,stroke:#434343
+    style Campaign fill:#EFEFEF,stroke:#434343
+    style CampaignRepository fill:#EFEFEF,stroke:#434343
+    style UserRepository fill:#EFEFEF,stroke:#434343
+    style Beneficiary fill:#EFEFEF,stroke:#434343
+    style BeneficiaryType fill:#EFEFEF,stroke:#434343
+    style BeneficiaryNeed fill:#EFEFEF,stroke:#434343
+    style NeedPriority fill:#EFEFEF,stroke:#434343
+    style NeedStatus fill:#EFEFEF,stroke:#434343
+    style CommunityProgram fill:#EFEFEF,stroke:#434343
+    style ProgramStatus fill:#EFEFEF,stroke:#434343
+    style ProgramEnrollment fill:#EFEFEF,stroke:#434343
+    style EnrollmentStatus fill:#EFEFEF,stroke:#434343
+    style ResourceService fill:#EFEFEF,stroke:#434343
+    style ResourceServiceType fill:#EFEFEF,stroke:#434343
+    style Distribution fill:#EFEFEF,stroke:#434343
+    style ImpactAssessment fill:#EFEFEF,stroke:#434343
+    style BeneficiaryRepository fill:#EFEFEF,stroke:#434343
+    style ManagementData fill:#EFEFEF,stroke:#434343
+    style BeneficiaryRequest fill:#EFEFEF,stroke:#434343
+    style ActiveRequest fill:#EFEFEF,stroke:#434343
+    style NeedRequest fill:#EFEFEF,stroke:#434343
+    style NeedStatusRequest fill:#EFEFEF,stroke:#434343
+    style ProgramRequest fill:#EFEFEF,stroke:#434343
+    style EnrollmentRequest fill:#EFEFEF,stroke:#434343
+    style EnrollmentStatusRequest fill:#EFEFEF,stroke:#434343
+    style ResourceServiceRequest fill:#EFEFEF,stroke:#434343
+    style DistributionRequest fill:#EFEFEF,stroke:#434343
+    style ImpactAssessmentRequest fill:#EFEFEF,stroke:#434343

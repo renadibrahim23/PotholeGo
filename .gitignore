@@ -6,3 +6,5 @@ frontend/dist/
 .vscode/
 .claude/
 .env
+database/rightnow_schema.sql
+lucidchart/
