@@ -1,0 +1,463 @@
+---
+title: PotholeGo – Volunteers Module (State, Command, Facade, Template Method, Observer)
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+    nodePlacementStrategy: BRANDES_KOEPF
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Name-only boxes are shared classes drawn in full in 0-overview.
+
+    %% =========================================
+    %% SHARED (see overview)
+    %% =========================================
+    class User
+    class DatabaseConnection
+    class NotificationSender
+    class Publisher
+    class Subscriber
+    class DocumentGenerator
+    class AuthController
+    class UserRepository
+
+    %% =========================================
+    %% MODEL
+    %% =========================================
+    class Skill {
+        -int id
+        -String name
+        +Skill(id int, name String)
+        +getId() int
+        +getName() String
+    }
+    class Volunteer {
+        -String phone
+        -String availability
+        -LocalDate registeredAt
+        -List~Skill~ skills
+        -double totalHours
+        +hasSkill(skillId int) boolean
+        +addSkill(skill Skill) void
+        +removeSkill(skillId int) void
+    }
+    class VolunteerTask {
+        -int id
+        -String title
+        -String description
+        -Skill requiredSkill
+        -LocalDate taskDate
+        -int volunteersNeeded
+        -List~Integer~ assignedVolunteerIds
+        -Status status
+        -TaskState state
+        +setState(s TaskState) void
+        +setStatus(s Status) void
+        +getStatus() Status
+        +assign(volunteerId int) void
+        +unassign(volunteerId int) void
+        +complete() void
+        +cancel() void
+        +isFull() boolean
+    }
+    class Status {
+        <<enumeration>>
+        OPEN
+        FULL
+        COMPLETED
+        CANCELLED
+    }
+    class TaskAssignment {
+        -int taskId
+        -int volunteerId
+        -LocalDate assignedAt
+    }
+    class HoursLog {
+        -int id
+        -int volunteerId
+        -Integer taskId
+        -double hours
+        -LocalDate workDate
+    }
+    class ActionLog {
+        -Action action
+        -Integer taskId
+        -Integer volunteerId
+        -LocalDateTime time
+        -boolean undone
+        -boolean undoFailed
+        +markUndone() void
+        +markUndoFailed() void
+    }
+    class Action {
+        <<enumeration>>
+        ASSIGN
+        UNASSIGN
+        LOG_HOURS
+        COMPLETE_TASK
+        CANCEL_TASK
+    }
+    User <|-- Volunteer
+    Volunteer "*" -- "*" Skill
+    VolunteerTask --> "0..1" Skill : requires
+    VolunteerTask --> Status
+    Volunteer "*" -- "*" VolunteerTask
+    TaskAssignment .. Volunteer
+    TaskAssignment .. VolunteerTask
+    Volunteer "1" --> "*" HoursLog
+    HoursLog --> "0..1" VolunteerTask
+    ActionLog --> Action
+
+    %% =========================================
+    %% STATE (task lifecycle)
+    %% =========================================
+    class TaskState {
+        <<interface>>
+        +assign(task VolunteerTask, volunteerId int) void
+        +unassign(task VolunteerTask, volunteerId int) void
+        +complete(task VolunteerTask) void
+        +cancel(task VolunteerTask) void
+        +getStatus() Status
+    }
+    class OpenState {
+        +assign(task VolunteerTask, volunteerId int) void
+        +unassign(task VolunteerTask, volunteerId int) void
+        +complete(task VolunteerTask) void
+        +cancel(task VolunteerTask) void
+        +getStatus() Status
+    }
+    class FullState {
+        +assign(task VolunteerTask, volunteerId int) void
+        +unassign(task VolunteerTask, volunteerId int) void
+        +complete(task VolunteerTask) void
+        +cancel(task VolunteerTask) void
+        +getStatus() Status
+    }
+    class CompletedState {
+        +assign(task VolunteerTask, volunteerId int) void
+        +unassign(task VolunteerTask, volunteerId int) void
+        +complete(task VolunteerTask) void
+        +cancel(task VolunteerTask) void
+        +getStatus() Status
+    }
+    class CancelledState {
+        +assign(task VolunteerTask, volunteerId int) void
+        +unassign(task VolunteerTask, volunteerId int) void
+        +complete(task VolunteerTask) void
+        +cancel(task VolunteerTask) void
+        +getStatus() Status
+    }
+    VolunteerTask o-- TaskState : state
+    TaskState <|.. OpenState
+    TaskState <|.. FullState
+    TaskState <|.. CompletedState
+    TaskState <|.. CancelledState
+    OpenState ..> FullState : when full
+    OpenState ..> CancelledState : cancel
+    FullState ..> OpenState : unassign
+    FullState ..> CompletedState : complete
+    FullState ..> CancelledState : cancel
+
+    %% =========================================
+    %% COMMAND (undoable admin actions)
+    %% =========================================
+    class VolunteerCommand {
+        <<interface>>
+        +execute() void
+        +undo() void
+    }
+    class VolunteerService {
+        <<interface>>
+        +assign(taskId int, volunteerId int) void
+        +unassign(taskId int, volunteerId int) void
+        +complete(taskId int) void
+        +cancel(taskId int) void
+        +logHours(volunteerId int, taskId Integer, hours double) int
+        +deleteHoursLog(logId int) void
+        +setTaskStatus(taskId int, status Status) void
+        +getTaskStatus(taskId int) Status
+    }
+    class AssignVolunteerCommand {
+        -VolunteerService receiver
+        -int taskId
+        -int volunteerId
+        +AssignVolunteerCommand(receiver VolunteerService, taskId int, volunteerId int)
+        +execute() void
+        +undo() void
+    }
+    class UnassignVolunteerCommand {
+        -VolunteerService receiver
+        -int taskId
+        -int volunteerId
+        +UnassignVolunteerCommand(receiver VolunteerService, taskId int, volunteerId int)
+        +execute() void
+        +undo() void
+    }
+    class LogHoursCommand {
+        -VolunteerService receiver
+        -int volunteerId
+        -Integer taskId
+        -double hours
+        -Integer logId
+        +LogHoursCommand(receiver VolunteerService, volunteerId int, taskId Integer, hours double)
+        +execute() void
+        +undo() void
+    }
+    class CompleteTaskCommand {
+        -VolunteerService receiver
+        -int taskId
+        -Status previousStatus
+        +CompleteTaskCommand(receiver VolunteerService, taskId int)
+        +execute() void
+        +undo() void
+    }
+    class CancelTaskCommand {
+        -VolunteerService receiver
+        -int taskId
+        -Status previousStatus
+        +CancelTaskCommand(receiver VolunteerService, taskId int)
+        +execute() void
+        +undo() void
+    }
+    class VolunteerCommandInvoker {
+        -Deque~VolunteerCommand~ history
+        +run(cmd VolunteerCommand) void
+        +undoLast() boolean
+    }
+    VolunteerCommand <|.. AssignVolunteerCommand
+    VolunteerCommand <|.. UnassignVolunteerCommand
+    VolunteerCommand <|.. LogHoursCommand
+    VolunteerCommand <|.. CompleteTaskCommand
+    VolunteerCommand <|.. CancelTaskCommand
+    VolunteerCommandInvoker o-- "*" VolunteerCommand : history
+    AssignVolunteerCommand --> VolunteerService : receiver
+    UnassignVolunteerCommand --> VolunteerService : receiver
+    LogHoursCommand --> VolunteerService : receiver
+    CompleteTaskCommand --> VolunteerService : receiver
+    CancelTaskCommand --> VolunteerService : receiver
+
+    %% =========================================
+    %% REPOSITORY (the Command receiver)
+    %% =========================================
+    class VolunteerRepository {
+        -DatabaseConnection db
+        +assign(taskId int, volunteerId int) void
+        +unassign(taskId int, volunteerId int) void
+        +complete(taskId int) void
+        +cancel(taskId int) void
+        +logHours(volunteerId int, taskId Integer, hours double) int
+        +deleteHoursLog(logId int) void
+        +setTaskStatus(taskId int, status Status) void
+        +getTaskStatus(taskId int) Status
+        +register(userId int, phone String, availability String) Volunteer
+        +update(v Volunteer) void
+        +delete(volunteerId int) void
+        +isVolunteer(userId int) boolean
+        +findById(volunteerId int) Optional~Volunteer~
+        +findAll() List~Volunteer~
+        +findMatchingVolunteers(taskId int) List~Volunteer~
+        +findByTask(taskId int) List~Volunteer~
+        +findAllSkills() List~Skill~
+        +findSkills(volunteerId int) List~Skill~
+        +addSkill(volunteerId int, skillId int) void
+        +removeSkill(volunteerId int, skillId int) void
+        +createTask(t VolunteerTask) VolunteerTask
+        +updateTask(t VolunteerTask) VolunteerTask
+        +deleteTask(taskId int) void
+        +findTask(taskId int) Optional~VolunteerTask~
+        +findAllTasks() List~VolunteerTask~
+        +findTasksForVolunteer(volunteerId int) List~VolunteerTask~
+        +findHours(volunteerId int) List~HoursLog~
+        +totalHours(volunteerId int) double
+    }
+    VolunteerService <|.. VolunteerRepository
+    VolunteerRepository --> DatabaseConnection
+    VolunteerRepository ..> VolunteerTask : loads, then asks its state
+    VolunteerRepository ..> Volunteer : creates
+    VolunteerRepository ..> HoursLog : creates
+
+    %% =========================================
+    %% FACADE
+    %% =========================================
+    class VolunteerFacade {
+        <<Facade>>
+        -VolunteerRepository repository
+        -VolunteerCommandInvoker invoker
+        -NotificationSender notifications
+        -List~ActionLog~ history
+        +register(userId int, phone String, availability String, skillIds List~Integer~) Volunteer
+        +updateProfile(volunteerId int, phone String, availability String) Volunteer
+        +addSkill(volunteerId int, skillId int) void
+        +removeSkill(volunteerId int, skillId int) void
+        +removeVolunteer(volunteerId int) void
+        +getVolunteer(volunteerId int) Volunteer
+        +isVolunteer(userId int) boolean
+        +allVolunteers() List~Volunteer~
+        +allSkills() List~Skill~
+        +createTask(task VolunteerTask) VolunteerTask
+        +updateTask(task VolunteerTask) VolunteerTask
+        +deleteTask(taskId int) void
+        +getTask(taskId int) VolunteerTask
+        +allTasks() List~VolunteerTask~
+        +myTasks(volunteerId int) List~VolunteerTask~
+        +matchingVolunteers(taskId int) List~Volunteer~
+        +volunteersOnTask(taskId int) List~Volunteer~
+        +assign(taskId int, volunteerId int) void
+        +unassign(taskId int, volunteerId int) void
+        +logHours(volunteerId int, taskId Integer, hours double) void
+        +completeTask(taskId int) void
+        +cancelTask(taskId int) void
+        +undoLast() boolean
+        +history() List~ActionLog~
+        +hours(volunteerId int) List~HoursLog~
+        +certificate(volunteerId int) String
+        -run(command VolunteerCommand, entry ActionLog) void
+        -notifyTeam(taskId int, change String) void
+        -notifyUndo(entry ActionLog) void
+    }
+    VolunteerFacade --> VolunteerRepository
+    VolunteerFacade --> VolunteerCommandInvoker
+    VolunteerFacade --> NotificationSender
+    VolunteerFacade "1" *-- "*" ActionLog : history
+    VolunteerFacade ..> VolunteerCommand : creates
+    VolunteerFacade ..> VolunteerTaskPublisher : notifies team
+    VolunteerFacade ..> VolunteerCertificateGenerator : certificate
+
+    %% =========================================
+    %% TEMPLATE METHOD (certificate)
+    %% =========================================
+    class VolunteerCertificateGenerator {
+        <<final>>
+        #header(data Map) String
+        #body(data Map) String
+        #footer(data Map) String
+    }
+    DocumentGenerator <|-- VolunteerCertificateGenerator
+    VolunteerCertificateGenerator ..> Volunteer
+    VolunteerCertificateGenerator ..> HoursLog
+
+    %% =========================================
+    %% OBSERVER (task updates to its volunteers)
+    %% =========================================
+    class VolunteerTaskPublisher {
+        -List~Subscriber~ subscribers
+        +subscribe(s Subscriber) void
+        +unsubscribe(s Subscriber) void
+        +notifySubscribers() void
+    }
+    class VolunteerTaskSubscriber {
+        -Volunteer volunteer
+        -VolunteerTask task
+        -NotificationSender sender
+        -String change
+        +VolunteerTaskSubscriber(volunteer Volunteer, task VolunteerTask, sender NotificationSender)
+        +VolunteerTaskSubscriber(volunteer Volunteer, task VolunteerTask, sender NotificationSender, change String)
+        +update() void
+    }
+    Publisher <|.. VolunteerTaskPublisher
+    Subscriber <|.. VolunteerTaskSubscriber
+    VolunteerTaskPublisher o-- "*" Subscriber
+    VolunteerTaskSubscriber --> Volunteer
+    VolunteerTaskSubscriber --> VolunteerTask
+    VolunteerTaskSubscriber --> NotificationSender
+
+    %% =========================================
+    %% MVC - CONTROLLER and VIEW
+    %% =========================================
+    class VolunteerController {
+        -VolunteerFacade volunteers
+        -UserRepository users
+        +skills() List~Skill~
+        +me() VolunteerView
+        +register(req RegisterRequest) VolunteerView
+        +updateProfile(req ProfileRequest) VolunteerView
+        +addSkill(skillId int) VolunteerView
+        +removeSkill(skillId int) VolunteerView
+        +myTasks() List~VolunteerTask~
+        +myHours() List~HoursLog~
+        +myCertificate() String
+        +allVolunteers() List~VolunteerView~
+        +removeVolunteer(id int) void
+        +certificate(id int) String
+        +allTasks() List~VolunteerTask~
+        +createTask(req TaskRequest) VolunteerTask
+        +updateTask(id int, req TaskRequest) VolunteerTask
+        +deleteTask(id int) void
+        +matches(id int) List~VolunteerView~
+        +assigned(id int) List~VolunteerView~
+        +assign(id int, req AssignRequest) VolunteerTask
+        +unassign(id int, req AssignRequest) VolunteerTask
+        +complete(id int) VolunteerTask
+        +cancel(id int) VolunteerTask
+        +logHours(req HoursRequest) void
+        +undo() Map~String, Boolean~
+        +history() List~ActionLog~
+    }
+    class VolunteerView {
+        -int id
+        -String name
+        -String email
+        -String phone
+        -String availability
+        -LocalDate registeredAt
+        -List~Skill~ skills
+        -double totalHours
+        +from(v Volunteer)$ VolunteerView
+    }
+    VolunteerController --> VolunteerFacade
+    VolunteerController --> UserRepository
+    VolunteerController ..> AuthController : requireUser / requireAdmin
+    VolunteerController ..> VolunteerView : returns
+    VolunteerView ..> Volunteer
+
+    %% =========================================
+    %% COLOURS (one per pattern, same in every diagram)
+    %% =========================================
+    %% State - pink
+    style TaskState fill:#F4D6E4,stroke:#7B1E4B
+    style OpenState fill:#F4D6E4,stroke:#7B1E4B
+    style FullState fill:#F4D6E4,stroke:#7B1E4B
+    style CompletedState fill:#F4D6E4,stroke:#7B1E4B
+    style CancelledState fill:#F4D6E4,stroke:#7B1E4B
+    style VolunteerTask fill:#F4D6E4,stroke:#7B1E4B
+    %% Command - light brown
+    style VolunteerCommand fill:#EADBC8,stroke:#5B3A1A
+    style VolunteerService fill:#EADBC8,stroke:#5B3A1A
+    style AssignVolunteerCommand fill:#EADBC8,stroke:#5B3A1A
+    style UnassignVolunteerCommand fill:#EADBC8,stroke:#5B3A1A
+    style LogHoursCommand fill:#EADBC8,stroke:#5B3A1A
+    style CompleteTaskCommand fill:#EADBC8,stroke:#5B3A1A
+    style CancelTaskCommand fill:#EADBC8,stroke:#5B3A1A
+    style VolunteerCommandInvoker fill:#EADBC8,stroke:#5B3A1A
+    %% Facade - lime
+    style VolunteerFacade fill:#E2F0CB,stroke:#3F6212
+    %% Template Method - cyan
+    style DocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style VolunteerCertificateGenerator fill:#CDEFF5,stroke:#0E5E6F
+    %% Observer - green
+    style Publisher fill:#D9EAD3,stroke:#274E13
+    style Subscriber fill:#D9EAD3,stroke:#274E13
+    style VolunteerTaskPublisher fill:#D9EAD3,stroke:#274E13
+    style VolunteerTaskSubscriber fill:#D9EAD3,stroke:#274E13
+    %% Strategy - blue
+    style NotificationSender fill:#CFE2F3,stroke:#1C4587
+    %% Singleton - red
+    style DatabaseConnection fill:#F4CCCC,stroke:#990000
+    %% MVC Controller - yellow
+    style VolunteerController fill:#FFF2CC,stroke:#7F6000
+    style AuthController fill:#FFF2CC,stroke:#7F6000
+    %% MVC View - teal
+    style VolunteerView fill:#D0E0E3,stroke:#0C343D
+    %% Model + Lookup + Repositories - grey
+    style User fill:#EFEFEF,stroke:#434343
+    style Volunteer fill:#EFEFEF,stroke:#434343
+    style Skill fill:#EFEFEF,stroke:#434343
+    style Status fill:#EFEFEF,stroke:#434343
+    style TaskAssignment fill:#EFEFEF,stroke:#434343
+    style HoursLog fill:#EFEFEF,stroke:#434343
+    style ActionLog fill:#EFEFEF,stroke:#434343
+    style Action fill:#EFEFEF,stroke:#434343
+    style VolunteerRepository fill:#EFEFEF,stroke:#434343
+    style UserRepository fill:#EFEFEF,stroke:#434343

@@ -1,0 +1,329 @@
+---
+title: PotholeGo – Overview (shared core and how the modules connect)
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+    nodePlacementStrategy: BRANDES_KOEPF
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Classes drawn in full here are shared by every module.
+    %% Module classes appear here only as name boxes; each module's own
+    %% diagram draws them in full.
+
+    %% =========================================
+    %% USERS
+    %% =========================================
+    class Role {
+        +String ADMIN$
+        +String RESIDENT$
+        -int id
+        -String name
+        +Role(id int, name String)
+        +getId() int
+        +getName() String
+        +setId(id int) void
+        +setName(name String) void
+    }
+    class User {
+        <<abstract>>
+        -int id
+        -String name
+        -String email
+        -String passwordHash
+        -Role role
+        +getId() int
+        +getName() String
+        +getEmail() String
+        +getPasswordHash() String
+        +getRole() Role
+        +setId(id int) void
+        +setName(name String) void
+        +setEmail(email String) void
+        +setPasswordHash(hash String) void
+        +setRole(role Role) void
+    }
+    class Resident
+    class Volunteer
+    class Admin
+    User <|-- Resident
+    User <|-- Volunteer
+    User <|-- Admin
+    User "*" --> "1" Role
+
+    %% =========================================
+    %% SINGLETON
+    %% =========================================
+    class DatabaseConnection {
+        <<Singleton>>
+        -DatabaseConnection instance$
+        -Connection connection
+        -DatabaseConnection()
+        +getInstance()$ DatabaseConnection
+        +query(sql String) ResultSet
+        +execute(sql String) int
+        +query(sql String, params Object...) ResultSet
+        +execute(sql String, params Object...) int
+    }
+    class SystemConfig {
+        <<Singleton>>
+        -SystemConfig instance$
+        -int duplicateRadiusMeters
+        -String activeUrgencyStrategy
+        -SystemConfig()
+        +getInstance()$ SystemConfig
+        +getDuplicateRadius() int
+        +getActiveUrgencyStrategy() String
+        +setActiveUrgencyStrategy(name String) void
+    }
+
+    %% =========================================
+    %% AUTH
+    %% =========================================
+    class UserRepository {
+        -DatabaseConnection db
+        +UserRepository(encoder BCryptPasswordEncoder)
+        +save(u User) User
+        +changeRole(u User, role Role) User
+        +findById(id int) Optional~User~
+        +findByEmail(email String) Optional~User~
+        +findAll() List~User~
+        +role(name String) Role
+    }
+    class AuthController {
+        -UserRepository users
+        -BCryptPasswordEncoder encoder
+        +login(email, password) User
+        +register(name, email, password) User
+        +logout() void
+        +me() User
+        +requireUser()$ User
+        +requireAdmin()$ User
+        +isAdmin(u User)$ boolean
+    }
+    class SecurityBeans {
+        +passwordEncoder() BCryptPasswordEncoder
+    }
+    UserRepository --> DatabaseConnection
+    UserRepository ..> User : creates
+    AuthController --> UserRepository
+    AuthController ..> Resident : creates on register
+    AuthController ..> SecurityBeans : uses encoder
+
+    %% =========================================
+    %% STRATEGY (Notification Channel)
+    %% =========================================
+    class NotificationStrategy {
+        <<interface>>
+        +send(to User, msg String) boolean
+    }
+    class EmailStrategy {
+        +send(to User, msg String) boolean
+    }
+    class SMSStrategy {
+        +send(to User, msg String) boolean
+    }
+    class PushStrategy {
+        +send(to User, msg String) boolean
+    }
+    class NotificationSender {
+        -NotificationStrategy strategy
+        -NotificationInboxRepository inbox
+        -Map~String, NotificationStrategy~ CHANNELS$
+        -List~String~ LOG$
+        +NotificationSender(inbox NotificationInboxRepository)
+        +setStrategy(s NotificationStrategy) void
+        +setChannel(name String) boolean
+        +getChannel() String
+        +send(to User, msg String) boolean
+        +getLog()$ List~String~
+    }
+    class NotificationController {
+        -NotificationSender sender
+        -UserRepository users
+        +log() NotificationLog
+        +setChannel(channel String) NotificationLog
+    }
+    NotificationStrategy <|.. EmailStrategy
+    NotificationStrategy <|.. SMSStrategy
+    NotificationStrategy <|.. PushStrategy
+    NotificationSender o-- NotificationStrategy
+    NotificationController --> NotificationSender
+    NotificationController --> UserRepository
+    NotificationController ..> AuthController : requireAdmin
+
+    %% =========================================
+    %% IN-APP NOTIFICATIONS (the bell)
+    %% =========================================
+    class InboxMessage {
+        -int id
+        -String message
+        -OffsetDateTime createdAt
+        -boolean read
+        +getId() int
+        +getMessage() String
+        +getCreatedAt() OffsetDateTime
+        +isRead() boolean
+    }
+    class NotificationInboxRepository {
+        -DatabaseConnection db
+        +add(userId int, message String) void
+        +findForUser(userId int) List~InboxMessage~
+        +unreadCount(userId int) int
+        +markAllRead(userId int) void
+    }
+    class InboxController {
+        -NotificationInboxRepository inbox
+        -UserRepository users
+        +mine() List~InboxMessage~
+        +unread() Map~String, Integer~
+        +markRead() Map~String, Integer~
+    }
+    NotificationSender --> NotificationInboxRepository : saves every message
+    NotificationInboxRepository --> DatabaseConnection
+    NotificationInboxRepository ..> InboxMessage : creates
+    InboxController --> NotificationInboxRepository
+    InboxController --> UserRepository
+    InboxController ..> AuthController : requireUser
+
+    %% =========================================
+    %% OBSERVER (shared interfaces)
+    %% =========================================
+    class Publisher {
+        <<interface>>
+        +subscribe(s Subscriber) void
+        +unsubscribe(s Subscriber) void
+        +notifySubscribers() void
+    }
+    class Subscriber {
+        <<interface>>
+        +update() void
+    }
+    class ReportPublisher
+    class CampaignPublisher
+    class VolunteerTaskPublisher
+    class ReportSubscriber
+    class VolunteerSubscriber
+    class DonorSubscriber
+    class AdminDashboardSubscriber
+    class VolunteerTaskSubscriber
+    Publisher <|.. ReportPublisher
+    Publisher <|.. CampaignPublisher
+    Publisher <|.. VolunteerTaskPublisher
+    Subscriber <|.. ReportSubscriber
+    Subscriber <|.. VolunteerSubscriber
+    Subscriber <|.. DonorSubscriber
+    Subscriber <|.. AdminDashboardSubscriber
+    Subscriber <|.. VolunteerTaskSubscriber
+    Publisher o-- "*" Subscriber : subscribers
+    ReportSubscriber --> NotificationSender
+    VolunteerSubscriber --> NotificationSender
+    DonorSubscriber --> NotificationSender
+    VolunteerTaskSubscriber --> NotificationSender
+
+    %% =========================================
+    %% TEMPLATE METHOD (shared base class)
+    %% =========================================
+    class DocumentGenerator {
+        <<abstract>>
+        +generate(data Map) String
+        #header(data Map)* String
+        #body(data Map)* String
+        #footer(data Map)* String
+    }
+    class ReceiptDocumentGenerator
+    class TaxDocumentGenerator
+    class TicketDocumentGenerator
+    class AttendanceCertificateGenerator
+    class VolunteerCertificateGenerator
+    DocumentGenerator <|-- ReceiptDocumentGenerator
+    DocumentGenerator <|-- TaxDocumentGenerator
+    DocumentGenerator <|-- TicketDocumentGenerator
+    DocumentGenerator <|-- AttendanceCertificateGenerator
+    DocumentGenerator <|-- VolunteerCertificateGenerator
+
+    %% =========================================
+    %% MODULE ENTRY POINTS (drawn in full in each module diagram)
+    %% =========================================
+    class ReportController
+    class DonationController
+    class AdminPanelController
+    class UserPanelController
+    class EventController
+    class VolunteerController
+    class VolunteerFacade
+    class BeneficiaryController
+    class LookupController
+    ReportController ..> AuthController : requireUser
+    DonationController ..> AuthController : requireUser
+    AdminPanelController ..> AuthController : requireAdmin
+    UserPanelController ..> AuthController : requireUser
+    EventController ..> AuthController : requireUser
+    VolunteerController ..> AuthController : requireUser / requireAdmin
+    BeneficiaryController ..> AuthController : requireAdmin
+    LookupController ..> AuthController : requireAdmin
+    VolunteerController --> VolunteerFacade
+    DonationController --> NotificationSender
+    VolunteerFacade --> NotificationSender
+    DonationController ..> CampaignPublisher : notifies donors
+    ReportController --> ReportPublisher
+    VolunteerFacade ..> VolunteerTaskPublisher : notifies team
+    VolunteerFacade ..> VolunteerCertificateGenerator : certificate
+    UserPanelController ..> SecurityBeans : uses encoder
+
+    %% =========================================
+    %% COLOURS (one per pattern, same in every diagram)
+    %% =========================================
+    %% Strategy - blue
+    style NotificationSender fill:#CFE2F3,stroke:#1C4587
+    style NotificationStrategy fill:#CFE2F3,stroke:#1C4587
+    style EmailStrategy fill:#CFE2F3,stroke:#1C4587
+    style SMSStrategy fill:#CFE2F3,stroke:#1C4587
+    style PushStrategy fill:#CFE2F3,stroke:#1C4587
+    %% Observer - green
+    style Publisher fill:#D9EAD3,stroke:#274E13
+    style Subscriber fill:#D9EAD3,stroke:#274E13
+    style ReportPublisher fill:#D9EAD3,stroke:#274E13
+    style CampaignPublisher fill:#D9EAD3,stroke:#274E13
+    style VolunteerTaskPublisher fill:#D9EAD3,stroke:#274E13
+    style ReportSubscriber fill:#D9EAD3,stroke:#274E13
+    style VolunteerSubscriber fill:#D9EAD3,stroke:#274E13
+    style DonorSubscriber fill:#D9EAD3,stroke:#274E13
+    style AdminDashboardSubscriber fill:#D9EAD3,stroke:#274E13
+    style VolunteerTaskSubscriber fill:#D9EAD3,stroke:#274E13
+    %% Template Method - cyan
+    style DocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style ReceiptDocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style TaxDocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style TicketDocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style AttendanceCertificateGenerator fill:#CDEFF5,stroke:#0E5E6F
+    style VolunteerCertificateGenerator fill:#CDEFF5,stroke:#0E5E6F
+    %% Facade - lime
+    style VolunteerFacade fill:#E2F0CB,stroke:#3F6212
+    %% Singleton - red
+    style DatabaseConnection fill:#F4CCCC,stroke:#990000
+    style SystemConfig fill:#F4CCCC,stroke:#990000
+    %% MVC Controller - yellow
+    style AuthController fill:#FFF2CC,stroke:#7F6000
+    style NotificationController fill:#FFF2CC,stroke:#7F6000
+    style InboxController fill:#FFF2CC,stroke:#7F6000
+    style ReportController fill:#FFF2CC,stroke:#7F6000
+    style DonationController fill:#FFF2CC,stroke:#7F6000
+    style AdminPanelController fill:#FFF2CC,stroke:#7F6000
+    style UserPanelController fill:#FFF2CC,stroke:#7F6000
+    style EventController fill:#FFF2CC,stroke:#7F6000
+    style VolunteerController fill:#FFF2CC,stroke:#7F6000
+    style BeneficiaryController fill:#FFF2CC,stroke:#7F6000
+    style LookupController fill:#FFF2CC,stroke:#7F6000
+    %% Model + Repositories - grey
+    style User fill:#EFEFEF,stroke:#434343
+    style Resident fill:#EFEFEF,stroke:#434343
+    style Volunteer fill:#EFEFEF,stroke:#434343
+    style Admin fill:#EFEFEF,stroke:#434343
+    style Role fill:#EFEFEF,stroke:#434343
+    style InboxMessage fill:#EFEFEF,stroke:#434343
+    style UserRepository fill:#EFEFEF,stroke:#434343
+    style NotificationInboxRepository fill:#EFEFEF,stroke:#434343
+    style SecurityBeans fill:#EFEFEF,stroke:#434343

@@ -1,0 +1,417 @@
+---
+title: PotholeGo – Donations Module
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+    nodePlacementStrategy: BRANDES_KOEPF
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Taken from the old combined diagram. The only change is the
+    %% notifyDonors() -> notifySubscribers() rename, which the code has.
+    %% Name-only boxes are shared classes drawn in full in 0-overview.
+
+    %% =========================================
+    %% SHARED (see overview)
+    %% =========================================
+    class User
+    class Report
+    class DatabaseConnection
+    class NotificationSender
+    class Publisher
+    class Subscriber
+    class AuthController
+    class UserRepository
+    class SecurityBeans
+
+    %% =========================================
+    %% LOOKUP
+    %% =========================================
+    class DonationType {
+        -int id
+        -String name
+        +DonationType(id int, name String)
+        +getId() int
+        +getName() String
+        +setId(id int) void
+        +setName(name String) void
+    }
+
+    %% =========================================
+    %% DONATIONS (Factory Method + Decorator)
+    %% =========================================
+    class Donation {
+        <<abstract>>
+        #int id
+        #LocalDate date
+        #User donor
+        #Campaign campaign
+        #DonationType type
+        +process()* boolean
+        +getReceiptDetails()* String
+        +getAmount()* double
+        +generateReceipt() String
+        +getId() int
+        +getDate() LocalDate
+        +getDonor() User
+        +getCampaign() Campaign
+        +getType() DonationType
+    }
+    class OnlineDonation {
+        -String transactionId
+        -double amount
+        +process() boolean
+        +getReceiptDetails() String
+        +getAmount() double
+        +getTransactionId() String
+    }
+    class CheckDonation {
+        -String checkNumber
+        -String bankName
+        -double amount
+        +process() boolean
+        +getReceiptDetails() String
+        +getAmount() double
+        +getCheckNumber() String
+        +getBankName() String
+    }
+    class InKindDonation {
+        -String itemName
+        -int quantity
+        +process() boolean
+        +getReceiptDetails() String
+        +getAmount() double
+        +getItemName() String
+        +getQuantity() int
+    }
+    class DonationDecorator {
+        <<abstract>>
+        #Donation wrappee
+        -String FOOTER$
+        +DonationDecorator(wrappee Donation)
+        +process() boolean
+        +getReceiptDetails() String
+        +getAmount() double
+        +generateReceipt() String
+        +getId() int
+        +getDate() LocalDate
+        +getDonor() User
+        +getCampaign() Campaign
+        +getType() DonationType
+        #addReceiptLine(receipt String, line String)$ String
+    }
+    class GiftMessageDecorator {
+        -String message
+        +GiftMessageDecorator(wrappee Donation, message String)
+        +generateReceipt() String
+    }
+    class AnonymousDonationDecorator {
+        +AnonymousDonationDecorator(wrappee Donation)
+        +generateReceipt() String
+    }
+    class DonationCreator {
+        <<interface>>
+        +createDonation(data Map) Donation
+    }
+    class OnlineDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class CheckDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class InkindDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class Campaign {
+        -int id
+        -String title
+        -double goalAmount
+        -double raisedAmount
+        -Report linkedReport
+        -List~Donation~ donations
+        +Campaign(title String, goalAmount double, linkedReport Report)
+        +addDonation(d Donation) void
+        +getProgress() double
+        +getTitle() String
+        +getGoalAmount() double
+        +getRaisedAmount() double
+        +getDonations() List~Donation~
+    }
+    Donation <|-- OnlineDonation
+    Donation <|-- CheckDonation
+    Donation <|-- InKindDonation
+    Donation <|-- DonationDecorator
+    DonationDecorator o-- Donation : wrappee
+    DonationDecorator <|-- GiftMessageDecorator
+    DonationDecorator <|-- AnonymousDonationDecorator
+    Donation "*" --> "1" DonationType
+    Donation "*" --> "1" User : donor
+    DonationCreator <|.. OnlineDonationCreator
+    DonationCreator <|.. CheckDonationCreator
+    DonationCreator <|.. InkindDonationCreator
+    OnlineDonationCreator ..> OnlineDonation : creates
+    CheckDonationCreator ..> CheckDonation : creates
+    InkindDonationCreator ..> InKindDonation : creates
+    Campaign "1" *-- "*" Donation
+    Campaign "*" --> "0..1" Report
+
+    %% =========================================
+    %% STRATEGY (Payment)
+    %% =========================================
+    class PaymentStrategy {
+        <<interface>>
+        +pay(payer User, amount double) PaymentResult
+    }
+    class CardPaymentStrategy {
+        +pay(payer User, amount double) PaymentResult
+    }
+    class WalletPaymentStrategy {
+        +pay(payer User, amount double) PaymentResult
+    }
+    class BankTransferPaymentStrategy {
+        +pay(payer User, amount double) PaymentResult
+    }
+    class PaymentProcessor {
+        -PaymentStrategy strategy
+        +PaymentProcessor(strategy PaymentStrategy)
+        +setStrategy(s PaymentStrategy) void
+        +process(payer User, amount double) PaymentResult
+    }
+    class PaymentResult {
+        <<record>>
+        +boolean success
+        +String transactionId
+        +String message
+    }
+    PaymentStrategy <|.. CardPaymentStrategy
+    PaymentStrategy <|.. WalletPaymentStrategy
+    PaymentStrategy <|.. BankTransferPaymentStrategy
+    PaymentProcessor o-- PaymentStrategy
+    PaymentStrategy ..> PaymentResult : returns
+
+    %% =========================================
+    %% OBSERVER (campaign updates)
+    %% =========================================
+    class CampaignPublisher {
+        -List~Subscriber~ donors
+        +subscribe(s Subscriber) void
+        +unsubscribe(s Subscriber) void
+        +notifySubscribers() void
+    }
+    class DonorSubscriber {
+        -User donor
+        -Campaign campaign
+        -NotificationSender sender
+        +DonorSubscriber(donor, campaign, sender)
+        +update() void
+    }
+    class AdminDashboardSubscriber {
+        -AdminDashboardView view
+        +AdminDashboardSubscriber(view AdminDashboardView)
+        +update() void
+    }
+    Publisher <|.. CampaignPublisher
+    Subscriber <|.. DonorSubscriber
+    Subscriber <|.. AdminDashboardSubscriber
+    CampaignPublisher o-- "*" Subscriber
+    DonorSubscriber --> Campaign
+    DonorSubscriber --> NotificationSender
+    AdminDashboardSubscriber --> AdminDashboardView : refreshes
+
+    %% =========================================
+    %% MVC - MODEL (Repositories)
+    %% =========================================
+    class CampaignRepository {
+        -DatabaseConnection db
+        -DonationRepository donations
+        +CampaignRepository(donations DonationRepository)
+        +create(title String, goalAmount double) Campaign
+        +update(c Campaign) Campaign
+        +deleteById(id int) boolean
+        +findAll() List~Campaign~
+        +findById(id int) Optional~Campaign~
+        +findAllDonations() List~Donation~
+        +findDonationById(id int) Optional~Donation~
+    }
+    class DonationRepository {
+        -DatabaseConnection db
+        +save(d Donation) Donation
+        +deleteById(id int) boolean
+        +findCampaignIdOf(donationId int) Optional~Integer~
+        +existsForCampaign(campaignId int) boolean
+    }
+    CampaignRepository --> DatabaseConnection
+    DonationRepository --> DatabaseConnection
+    CampaignRepository --> DonationRepository : loads donations
+    CampaignRepository ..> Campaign : creates
+    DonationRepository ..> Donation : creates
+
+    %% =========================================
+    %% MVC - CONTROLLER
+    %% =========================================
+    class DonationController {
+        -Map~String, DonationCreator~ CREATORS$
+        -Map~String, PaymentStrategy~ PAYMENTS$
+        -CampaignRepository campaigns
+        -DonationRepository repo
+        -UserRepository users
+        -DonationView view
+        -NotificationSender sender
+        +listCampaigns() List~CampaignSummary~
+        +getCampaign(id int) CampaignPage
+        +donate(data) DonationResult
+        +history() List~DonationSummary~
+        +history(u User) List~Donation~
+        -notifyDonors(c Campaign) void
+        -decorate(d Donation, data) Donation
+    }
+    class AdminPanelController {
+        -CampaignRepository campaigns
+        -DonationRepository donations
+        -UserRepository users
+        -AdminDashboardView dashboardView
+        +viewStatistics() Dashboard
+        +createCampaign(title, goalAmount) CampaignSummary
+        +updateCampaign(id, title, goalAmount) CampaignSummary
+        +deleteCampaign(id int) void
+        +removeDonation(id int) void
+        +manageUsers() List~User~
+        +changeRole(id int, role String) User
+    }
+    class UserPanelController {
+        -UserRepository users
+        -CampaignRepository campaigns
+        -DonationController donations
+        -UserDashboardView dashboardView
+        -BCryptPasswordEncoder encoder
+        +myDonations() Dashboard
+        +receipt(id int) String
+        +taxStatement(year int) String
+        +editProfile(data) User
+    }
+    DonationController --> DonationCreator : picks by type
+    DonationController --> PaymentStrategy : picks by method
+    DonationController ..> PaymentProcessor : pays through
+    DonationController ..> CampaignPublisher : notifies donors
+    DonationController ..> DonorSubscriber : subscribes
+    DonationController ..> DonationDecorator : decorates receipt
+    DonationController --> NotificationSender
+    DonationController --> CampaignRepository
+    DonationController --> DonationRepository
+    DonationController --> UserRepository
+    DonationController ..> AuthController : requireUser
+    AdminPanelController --> CampaignRepository
+    AdminPanelController --> DonationRepository
+    AdminPanelController --> UserRepository
+    AdminPanelController ..> AuthController : requireAdmin
+    UserPanelController --> UserRepository
+    UserPanelController --> CampaignRepository
+    UserPanelController --> DonationController : history
+    UserPanelController ..> AuthController : requireUser
+    UserPanelController ..> SecurityBeans : uses encoder
+
+    %% =========================================
+    %% MVC - VIEW
+    %% =========================================
+    class DonationView {
+        +render(campaign Campaign) CampaignPage
+    }
+    class AdminDashboardView {
+        -CampaignRepository campaigns
+        +refresh() Dashboard
+        +render(campaigns List~Campaign~, donations List~Donation~) Dashboard
+    }
+    class UserDashboardView {
+        -double TAX_RATE$
+        +render(user User, donations List~Donation~) Dashboard
+        +taxStatement(user User, year int, donations List~Donation~) String
+    }
+    class CampaignSummary {
+        <<record>>
+        +int id
+        +String title
+        +double goalAmount
+        +double raisedAmount
+        +double progress
+        +int donationCount
+        +boolean goalReached
+        +from(c Campaign)$ CampaignSummary
+    }
+    class DonationSummary {
+        <<record>>
+        +int id
+        +LocalDate date
+        +String donorName
+        +int campaignId
+        +String campaignTitle
+        +String type
+        +double amount
+        +String details
+        +from(d Donation)$ DonationSummary
+    }
+    DonationController --> DonationView
+    AdminPanelController --> AdminDashboardView
+    UserPanelController --> UserDashboardView
+    AdminDashboardView --> CampaignRepository : reads
+    DonationView ..> CampaignSummary
+    DonationView ..> DonationSummary
+    AdminDashboardView ..> CampaignSummary
+    AdminDashboardView ..> DonationSummary
+    UserDashboardView ..> DonationSummary
+    CampaignSummary ..> Campaign
+    DonationSummary ..> Donation
+
+    %% =========================================
+    %% COLOURS (one per pattern, same in every diagram)
+    %% =========================================
+    %% Strategy - blue
+    style PaymentProcessor fill:#CFE2F3,stroke:#1C4587
+    style PaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style CardPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style WalletPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style BankTransferPaymentStrategy fill:#CFE2F3,stroke:#1C4587
+    style PaymentResult fill:#CFE2F3,stroke:#1C4587
+    style NotificationSender fill:#CFE2F3,stroke:#1C4587
+    %% Observer - green
+    style Publisher fill:#D9EAD3,stroke:#274E13
+    style Subscriber fill:#D9EAD3,stroke:#274E13
+    style CampaignPublisher fill:#D9EAD3,stroke:#274E13
+    style DonorSubscriber fill:#D9EAD3,stroke:#274E13
+    style AdminDashboardSubscriber fill:#D9EAD3,stroke:#274E13
+    %% Decorator - orange
+    style DonationDecorator fill:#FCE5CD,stroke:#B45F06
+    style GiftMessageDecorator fill:#FCE5CD,stroke:#B45F06
+    style AnonymousDonationDecorator fill:#FCE5CD,stroke:#B45F06
+    %% Factory Method - purple
+    style Donation fill:#D9D2E9,stroke:#20124D
+    style OnlineDonation fill:#D9D2E9,stroke:#20124D
+    style CheckDonation fill:#D9D2E9,stroke:#20124D
+    style InKindDonation fill:#D9D2E9,stroke:#20124D
+    style DonationCreator fill:#D9D2E9,stroke:#20124D
+    style OnlineDonationCreator fill:#D9D2E9,stroke:#20124D
+    style CheckDonationCreator fill:#D9D2E9,stroke:#20124D
+    style InkindDonationCreator fill:#D9D2E9,stroke:#20124D
+    %% Singleton - red
+    style DatabaseConnection fill:#F4CCCC,stroke:#990000
+    %% MVC Controller - yellow
+    style AuthController fill:#FFF2CC,stroke:#7F6000
+    style DonationController fill:#FFF2CC,stroke:#7F6000
+    style AdminPanelController fill:#FFF2CC,stroke:#7F6000
+    style UserPanelController fill:#FFF2CC,stroke:#7F6000
+    %% MVC View - teal
+    style DonationView fill:#D0E0E3,stroke:#0C343D
+    style AdminDashboardView fill:#D0E0E3,stroke:#0C343D
+    style UserDashboardView fill:#D0E0E3,stroke:#0C343D
+    style CampaignSummary fill:#D0E0E3,stroke:#0C343D
+    style DonationSummary fill:#D0E0E3,stroke:#0C343D
+    %% Model + Lookup + Repositories - grey
+    style User fill:#EFEFEF,stroke:#434343
+    style Report fill:#EFEFEF,stroke:#434343
+    style Campaign fill:#EFEFEF,stroke:#434343
+    style DonationType fill:#EFEFEF,stroke:#434343
+    style UserRepository fill:#EFEFEF,stroke:#434343
+    style CampaignRepository fill:#EFEFEF,stroke:#434343
+    style DonationRepository fill:#EFEFEF,stroke:#434343
+    style SecurityBeans fill:#EFEFEF,stroke:#434343
