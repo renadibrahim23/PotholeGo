@@ -30,7 +30,7 @@ import com.community.repository.DistrictRepository;
 import com.community.repository.EventRegistrationRepository;
 import com.community.repository.EventRepository;
 import com.community.repository.UserRepository;
-import com.community.service.PaymentService;
+import com.community.facade.PaymentFacade;
 import com.community.strategy.notification.NotificationSender;
 import com.community.strategy.payment.PaymentResult;
 import com.community.strategy.payment.PaymentStrategies;
@@ -49,12 +49,12 @@ public class EventController {
     private final DistrictRepository districts;
     private final UserRepository users;
     private final NotificationSender notificationSender;
-    private final PaymentService payments;
+    private final PaymentFacade payments;
 
     public EventController(
             EventRepository events, EventRegistrationRepository registrations, DistrictRepository districts,
             UserRepository users,
-            NotificationSender notificationSender, PaymentService payments) {
+            NotificationSender notificationSender, PaymentFacade payments) {
         this.events = events;
         this.registrations = registrations;
         this.districts = districts;
@@ -119,7 +119,7 @@ public class EventController {
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.BAD_REQUEST, "Payment method must be Card, Wallet or Bank"));
             PaymentResult result = payments.charge(resident, requestedMethod, strategy, amountPaid,
-                    PaymentService.EVENT_TICKET, "Ticket: " + event.getTitle());
+                    PaymentFacade.EVENT_TICKET, "Ticket: " + event.getTitle());
             if (!result.success()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, result.message());
             }

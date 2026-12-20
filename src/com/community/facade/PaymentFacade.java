@@ -1,4 +1,4 @@
-package com.community.service;
+package com.community.facade;
 
 import java.util.Locale;
 
@@ -22,7 +22,7 @@ import com.community.strategy.payment.RefundResult;
 // Runs payments and refunds through the Strategy (which uses the gateway adapters)
 // and keeps the ledger the admin Payments page reads.
 @Service
-public class PaymentService {
+public class PaymentFacade {
     public static final String DONATION = "DONATION";
     public static final String EVENT_TICKET = "EVENT_TICKET";
 
@@ -32,7 +32,7 @@ public class PaymentService {
     private final UserRepository users;
     private final NotificationSender notifications;
 
-    public PaymentService(PaymentRepository ledger, DonationRepository donations,
+    public PaymentFacade(PaymentRepository ledger, DonationRepository donations,
                           EventRegistrationRepository registrations, UserRepository users, NotificationSender notifications) {
         this.ledger = ledger;
         this.donations = donations;

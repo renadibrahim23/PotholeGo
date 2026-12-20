@@ -28,7 +28,7 @@ import com.community.model.user.User;
 import com.community.repository.CampaignRepository;
 import com.community.repository.DonationRepository;
 import com.community.repository.UserRepository;
-import com.community.service.PaymentService;
+import com.community.facade.PaymentFacade;
 import com.community.view.CampaignSummary;
 import com.community.view.DonationSummary;
 import com.community.view.DonationView;
@@ -49,10 +49,10 @@ public class DonationController {
     private final UserRepository users;
     private final DonationView view;
     private final NotificationSender sender;
-    private final PaymentService payments;
+    private final PaymentFacade payments;
 
     public DonationController(CampaignRepository campaigns, DonationRepository repo, UserRepository users,
-                              DonationView view, NotificationSender sender, PaymentService payments) {
+                              DonationView view, NotificationSender sender, PaymentFacade payments) {
         this.campaigns = campaigns;
         this.repo = repo;
         this.users = users;
@@ -120,7 +120,7 @@ public class DonationController {
                 PaymentStrategy strategy = PaymentStrategies.find(method)
                         .orElseThrow(() -> badRequest("Payment method must be Card, Wallet or Bank"));
                 PaymentResult paid = payments.charge(donor, method, strategy, req.amount(),
-                        PaymentService.DONATION, "Donation to " + campaign.getTitle());
+                        PaymentFacade.DONATION, "Donation to " + campaign.getTitle());
                 if (!paid.success()) {
                     throw badRequest(paid.message());
                 }

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.community.model.payment.PaymentRecord;
 import com.community.model.user.User;
 import com.community.repository.UserRepository;
-import com.community.service.PaymentService;
+import com.community.facade.PaymentFacade;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -20,10 +20,10 @@ import jakarta.servlet.http.HttpSession;
 @RestController
 @RequestMapping("/api/admin/payments")
 public class PaymentController {
-    private final PaymentService payments;
+    private final PaymentFacade payments;
     private final UserRepository users;
 
-    public PaymentController(PaymentService payments, UserRepository users) {
+    public PaymentController(PaymentFacade payments, UserRepository users) {
         this.payments = payments;
         this.users = users;
     }
