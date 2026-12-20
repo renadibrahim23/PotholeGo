@@ -17,7 +17,7 @@ public class EmailGatewayAdapter implements MessageGateway {
     public DeliveryResult deliver(User to, String message) {
         SmtpMailClient.Receipt receipt = client.sendMail(FROM, to.getEmail(), "Pothole Go notification", message);
         return receipt.accepted()
-                ? new DeliveryResult(true, receipt.messageId(), "Email accepted")
+                ? new DeliveryResult(true, receipt.messageId(), "Email accepted (" + receipt.via() + ")")
                 : new DeliveryResult(false, null, receipt.error());
     }
 }
