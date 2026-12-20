@@ -41,14 +41,14 @@ export const api = {
   createEvent: (event) => request('POST', '/api/admin/events', event),
   updateEvent: (id, event) => request('PUT', `/api/admin/events/${id}`, event),
   updateEventStatus: (id, status) =>
-    request('PUT', `/api/admin/events/${id}/status`, { status }),
+      request('PUT', `/api/admin/events/${id}/status`, { status }),
   registerEvent: (id, paymentMethod) =>
-    request('POST', `/api/events/${id}/registrations`, { paymentMethod }),
+      request('POST', `/api/events/${id}/registrations`, { paymentMethod }),
   myEventTicket: (id) => request('GET', `/api/events/${id}/ticket`),
   eventCertificate: (id) => request('GET', `/api/events/${id}/certificate`),
   eventAttendees: (id) => request('GET', `/api/admin/events/${id}/attendees`),
   markEventAttended: (eventId, registrationId) =>
-    request('POST', `/api/admin/events/${eventId}/attendees/${registrationId}/attend`),
+      request('POST', `/api/admin/events/${eventId}/attendees/${registrationId}/attend`),
 
   // UserPanelController
   myDonations: () => request('GET', '/api/user/donations'),
@@ -87,9 +87,9 @@ export const api = {
   taskMatches: (id) => request('GET', `/api/admin/volunteers/tasks/${id}/matches`),
   taskVolunteers: (id) => request('GET', `/api/admin/volunteers/tasks/${id}/volunteers`),
   assignVolunteer: (taskId, volunteerId) =>
-    request('POST', `/api/admin/volunteers/tasks/${taskId}/assign`, { volunteerId }),
+      request('POST', `/api/admin/volunteers/tasks/${taskId}/assign`, { volunteerId }),
   unassignVolunteer: (taskId, volunteerId) =>
-    request('POST', `/api/admin/volunteers/tasks/${taskId}/unassign`, { volunteerId }),
+      request('POST', `/api/admin/volunteers/tasks/${taskId}/unassign`, { volunteerId }),
   completeVolunteerTask: (id) => request('POST', `/api/admin/volunteers/tasks/${id}/complete`),
   cancelVolunteerTask: (id) => request('POST', `/api/admin/volunteers/tasks/${id}/cancel`),
   logVolunteerHours: (h) => request('POST', '/api/admin/volunteers/hours', h),
@@ -105,30 +105,34 @@ export const api = {
   beneficiaryManagement: () => request('GET', '/api/admin/beneficiaries'),
   createBeneficiary: (beneficiary) => request('POST', '/api/admin/beneficiaries', beneficiary),
   updateBeneficiaryActive: (id, active) =>
-    request('PUT', `/api/admin/beneficiaries/${id}/active`, { active }),
+      request('PUT', `/api/admin/beneficiaries/${id}/active`, { active }),
   createBeneficiaryNeed: (id, need) =>
-    request('POST', `/api/admin/beneficiaries/${id}/needs`, need),
+      request('POST', `/api/admin/beneficiaries/${id}/needs`, need),
   updateBeneficiaryNeedStatus: (id, status) =>
-    request('PUT', `/api/admin/beneficiaries/needs/${id}`, { status }),
+      request('PUT', `/api/admin/beneficiaries/needs/${id}`, { status }),
   createCommunityProgram: (program) =>
-    request('POST', '/api/admin/beneficiaries/programs', program),
+      request('POST', '/api/admin/beneficiaries/programs', program),
   deleteCommunityProgram: (id) =>
-    request('DELETE', `/api/admin/beneficiaries/programs/${id}`),
+      request('DELETE', `/api/admin/beneficiaries/programs/${id}`),
   enrollBeneficiary: (programId, beneficiaryId) =>
-    request('POST', `/api/admin/beneficiaries/programs/${programId}/enrollments`, { beneficiaryId }),
+      request('POST', `/api/admin/beneficiaries/programs/${programId}/enrollments`, { beneficiaryId }),
   updateProgramEnrollmentStatus: (id, status) =>
-    request('PUT', `/api/admin/beneficiaries/enrollments/${id}/status`, { status }),
+      request('PUT', `/api/admin/beneficiaries/enrollments/${id}/status`, { status }),
   createResourceService: (resourceService) =>
-    request('POST', '/api/admin/beneficiaries/resources-services', resourceService),
+      request('POST', '/api/admin/beneficiaries/resources-services', resourceService),
   createDistribution: (enrollmentId, distribution) =>
-    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/distributions`, distribution),
+      request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/distributions`, distribution),
   createImpactAssessment: (enrollmentId, assessment) =>
-    request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/assessments`, assessment),
+      request('POST', `/api/admin/beneficiaries/enrollments/${enrollmentId}/assessments`, assessment),
 
   // NotificationController (admin)
   notifications: () => request('GET', '/api/notifications'),
   setChannel: (channel) => request('PUT', '/api/notifications/channel', { channel }),
+
+  // PaymentController (admin)
+  payments: () => request('GET', '/api/admin/payments'),
+  refundPayment: (id, reason) => request('POST', `/api/admin/payments/${id}/refund`, { reason }),
 }
 
 export const egp = (n) =>
-  n.toLocaleString('en-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' EGP'
+    n.toLocaleString('en-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' EGP'

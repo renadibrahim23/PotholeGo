@@ -101,6 +101,19 @@ public class DonationRepository {
         }
     }
 
+    // called after a refund: the donation row stays (so the payment history still makes sense)
+    // but it is no longer counted or shown
+    public void markRefunded(String transactionReference) {
+        synchronized (db) {
+            try {
+                db.execute("UPDATE online_donations SET payment_status = 'refunded' WHERE transaction_reference = ?",
+                        transactionReference);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not mark donation as refunded", e);
+            }
+        }
+    }
+
     public Optional<Integer> findCampaignIdOf(int donationId) {
         synchronized (db) {
             try (ResultSet rs = db.query("SELECT campaign_id FROM donations WHERE id = ?", donationId)) {
@@ -124,7 +137,9 @@ public class DonationRepository {
     // Loads the donations of the given campaigns (all of them when onlyCampaignId is null)
     // and adds each one to its Campaign object, updating the raised amount.
     void attachTo(Map<Integer, Campaign> campaigns, Integer onlyCampaignId) {
-        String sql = SELECT_DONATION + (onlyCampaignId == null ? "" : "WHERE d.campaign_id = ? ") + "ORDER BY d.id";
+        // refunded online donations no longer count towards a campaign
+        String sql = SELECT_DONATION + "WHERE (o.payment_status IS NULL OR o.payment_status <> 'refunded') "
+                + (onlyCampaignId == null ? "" : "AND d.campaign_id = ? ") + "ORDER BY d.id";
         synchronized (db) {
             try (ResultSet rs = onlyCampaignId == null ? db.query(sql) : db.query(sql, onlyCampaignId)) {
                 while (rs.next()) {

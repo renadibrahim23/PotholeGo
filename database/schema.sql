@@ -373,3 +373,65 @@ ALTER TABLE impact_assessments DROP CONSTRAINT IF EXISTS impact_assessments_enro
 ALTER TABLE impact_assessments
     ADD CONSTRAINT impact_assessments_enrollment_id_fkey
     FOREIGN KEY (enrollment_id) REFERENCES program_enrollments(id) ON DELETE CASCADE;
+
+
+-- ---------------------------------------------------------------------------
+-- Payments, refunds and the notification log (admin panel: Payments, Notifications)
+-- ---------------------------------------------------------------------------
+
+-- Ledger of every online payment attempt (donations and event tickets).
+-- reference is the gateway's transaction id and is NULL for a declined payment.
+CREATE TABLE IF NOT EXISTS payments (
+                                        id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                                        reference VARCHAR(64) UNIQUE,
+    method VARCHAR(16) NOT NULL CHECK (method IN ('CARD', 'WALLET', 'BANK')),
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    status VARCHAR(16) NOT NULL CHECK (status IN ('SUCCESS', 'FAILED', 'REFUNDED')),
+    purpose VARCHAR(16) NOT NULL CHECK (purpose IN ('DONATION', 'EVENT_TICKET')),
+    description TEXT,
+    payer_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+-- One full refund per payment.
+CREATE TABLE IF NOT EXISTS refunds (
+                                       id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                                       payment_id INTEGER NOT NULL UNIQUE REFERENCES payments(id),
+    reference VARCHAR(80) NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    reason TEXT,
+    refunded_by INTEGER NOT NULL REFERENCES users(id),
+    refunded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+-- Every message sent through the Email / SMS / Push channel (the in-app inbox is user_notifications).
+CREATE TABLE IF NOT EXISTS notification_log (
+                                                id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                                                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    recipient_name VARCHAR(200) NOT NULL,
+    channel VARCHAR(16) NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(8) NOT NULL CHECK (status IN ('SENT', 'FAILED')),
+    provider_ref VARCHAR(100),
+    detail TEXT,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+-- Backfill: online payments made before the ledger existed, so they can be refunded too.
+-- Safe to re-run (reference is unique).
+INSERT INTO payments (reference, method, amount, status, purpose, description, payer_id, created_at)
+SELECT o.transaction_reference,
+       CASE WHEN o.transaction_reference LIKE 'WLT-%' THEN 'WALLET'
+            WHEN o.transaction_reference LIKE 'BNK-%' THEN 'BANK'
+            ELSE 'CARD' END,
+       d.amount, 'SUCCESS', 'DONATION', 'Donation #' || d.id, d.donor_id, d.donated_at
+FROM online_donations o JOIN donations d ON d.id = o.donation_id
+WHERE d.amount > 0 AND o.transaction_reference <> ''
+    ON CONFLICT (reference) DO NOTHING;
+
+INSERT INTO payments (reference, method, amount, status, purpose, description, payer_id, created_at)
+SELECT r.payment_reference, r.payment_method, r.amount_paid, 'SUCCESS', 'EVENT_TICKET',
+       'Ticket: ' || e.title, r.user_id, r.registered_at
+FROM event_registrations r JOIN events e ON e.id = r.event_id
+WHERE r.payment_method IN ('CARD', 'WALLET', 'BANK') AND r.payment_reference IS NOT NULL AND r.amount_paid > 0
+    ON CONFLICT (reference) DO NOTHING;

@@ -2,25 +2,17 @@ package com.community.strategy.notification;
 
 import com.community.model.user.User;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
 import com.community.repository.NotificationInboxRepository;
+import com.community.repository.NotificationLogRepository;
 
 // Strategy context. A Spring singleton, so the donation code and the admin
 // panel share one sender (and therefore one active channel).
 @Component
 public class NotificationSender {
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    // synchronized: web requests run on several threads at once
-    private static final List<String> LOG = Collections.synchronizedList(new ArrayList<>());
-
     private static final Map<String, NotificationStrategy> CHANNELS = Map.of(
             "email", new EmailStrategy(),
             "sms", new SMSStrategy(),
@@ -30,9 +22,12 @@ public class NotificationSender {
 
     // every message is also kept in the user's in-app inbox (the bell), whatever the channel
     private final NotificationInboxRepository inbox;
+    // and written to the notification log the admin panel shows
+    private final NotificationLogRepository log;
 
-    public NotificationSender(NotificationInboxRepository inbox) {
+    public NotificationSender(NotificationInboxRepository inbox, NotificationLogRepository log) {
         this.inbox = inbox;
+        this.log = log;
     }
 
     public void setStrategy(NotificationStrategy s) {
@@ -50,16 +45,24 @@ public class NotificationSender {
     }
 
     public String getChannel() {
-        return strategy.getClass().getSimpleName().replace("Strategy", "");
+        return channelName(strategy);
     }
 
     public boolean send(User to, String msg) {
         NotificationStrategy current = strategy;
-        boolean ok = current.send(to, msg);
-        LOG.add("[" + LocalDateTime.now().format(TIME) + "] "
-                + current.getClass().getSimpleName().replace("Strategy", "")
-                + " -> " + to.getName() + ": " + msg
-                + (ok ? "" : " (FAILED)"));
+        DeliveryResult result;
+        try {
+            result = current.send(to, msg);
+        } catch (RuntimeException e) {
+            result = new DeliveryResult(false, null, "Provider error: " + e.getMessage());
+        }
+        try {
+            log.add(to.getId() > 0 ? to.getId() : null, to.getName(), channelName(current), msg,
+                    result.success(), result.providerRef(), result.detail());
+        } catch (RuntimeException e) {
+            // logging must never stop a notification
+            System.err.println("Could not write notification log: " + e.getMessage());
+        }
         if (to.getId() > 0) {
             try {
                 inbox.add(to.getId(), msg);
@@ -68,12 +71,10 @@ public class NotificationSender {
                 System.err.println("Could not save in-app notification: " + e.getMessage());
             }
         }
-        return ok;
+        return result.success();
     }
 
-    public static List<String> getLog() {
-        synchronized (LOG) {
-            return List.copyOf(LOG);
-        }
+    private static String channelName(NotificationStrategy s) {
+        return s.getClass().getSimpleName().replace("Strategy", "");
     }
 }

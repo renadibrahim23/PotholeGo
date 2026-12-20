@@ -20,4 +20,14 @@ public class PaymentProcessor {
         }
         return strategy.pay(payer, amount);
     }
+
+    public RefundResult refund(String transactionId, double amount) {
+        if (transactionId == null || transactionId.isBlank()) {
+            return new RefundResult(false, null, "Nothing to refund: no transaction reference");
+        }
+        if (amount <= 0) {
+            return new RefundResult(false, null, "Refund amount must be greater than zero");
+        }
+        return strategy.refund(transactionId, amount);
+    }
 }

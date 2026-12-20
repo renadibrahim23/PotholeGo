@@ -1,14 +1,29 @@
 package com.community.strategy.payment;
 
-import java.util.UUID;
-
+import com.community.adapter.payment.WalletGatewayAdapter;
+import com.community.adapter.payment.PaymentGateway;
+import com.community.adapter.payment.vendor.WalletProviderClient;
 import com.community.model.user.User;
 
-// simulated: no real gateway, it just approves and issues a reference
+// simulated: the real work is done by a gateway adapter around a (fake) provider SDK
 public class WalletPaymentStrategy implements PaymentStrategy {
+    private final PaymentGateway gateway;
+
+    public WalletPaymentStrategy() {
+        this(new WalletGatewayAdapter(new WalletProviderClient()));
+    }
+
+    public WalletPaymentStrategy(PaymentGateway gateway) {
+        this.gateway = gateway;
+    }
+
     @Override
     public PaymentResult pay(User payer, double amount) {
-        String txn = "WLT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        return new PaymentResult(true, txn, "Mobile wallet payment approved");
+        return gateway.charge(payer, amount);
+    }
+
+    @Override
+    public RefundResult refund(String transactionId, double amount) {
+        return gateway.refund(transactionId, amount);
     }
 }

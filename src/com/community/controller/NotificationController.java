@@ -1,7 +1,5 @@
 package com.community.controller;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -12,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.community.model.notification.NotificationLogEntry;
+import com.community.repository.NotificationLogRepository;
 import com.community.repository.UserRepository;
 import com.community.strategy.notification.NotificationSender;
 
@@ -23,13 +23,15 @@ import jakarta.servlet.http.HttpSession;
 public class NotificationController {
     private final NotificationSender sender;
     private final UserRepository users;
+    private final NotificationLogRepository logs;
 
-    public NotificationController(NotificationSender sender, UserRepository users) {
+    public NotificationController(NotificationSender sender, UserRepository users, NotificationLogRepository logs) {
         this.sender = sender;
         this.users = users;
+        this.logs = logs;
     }
 
-    public record NotificationLog(String channel, List<String> entries) {
+    public record NotificationLog(String channel, List<NotificationLogEntry> entries) {
     }
 
     public record ChannelRequest(String channel) {
@@ -50,10 +52,8 @@ public class NotificationController {
         return snapshot();
     }
 
-    // newest first
+    // newest first, last 100
     private NotificationLog snapshot() {
-        List<String> entries = new ArrayList<>(NotificationSender.getLog());
-        Collections.reverse(entries);
-        return new NotificationLog(sender.getChannel(), entries);
+        return new NotificationLog(sender.getChannel(), logs.findRecent(100));
     }
 }

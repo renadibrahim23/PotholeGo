@@ -30,8 +30,8 @@ import com.community.repository.DistrictRepository;
 import com.community.repository.EventRegistrationRepository;
 import com.community.repository.EventRepository;
 import com.community.repository.UserRepository;
+import com.community.service.PaymentService;
 import com.community.strategy.notification.NotificationSender;
-import com.community.strategy.payment.PaymentProcessor;
 import com.community.strategy.payment.PaymentResult;
 import com.community.strategy.payment.PaymentStrategies;
 import com.community.strategy.payment.PaymentStrategy;
@@ -49,16 +49,18 @@ public class EventController {
     private final DistrictRepository districts;
     private final UserRepository users;
     private final NotificationSender notificationSender;
+    private final PaymentService payments;
 
     public EventController(
             EventRepository events, EventRegistrationRepository registrations, DistrictRepository districts,
             UserRepository users,
-            NotificationSender notificationSender) {
+            NotificationSender notificationSender, PaymentService payments) {
         this.events = events;
         this.registrations = registrations;
         this.districts = districts;
         this.users = users;
         this.notificationSender = notificationSender;
+        this.payments = payments;
     }
 
     public record EventRequest(
@@ -116,7 +118,8 @@ public class EventController {
             PaymentStrategy strategy = PaymentStrategies.find(requestedMethod)
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.BAD_REQUEST, "Payment method must be Card, Wallet or Bank"));
-            PaymentResult result = new PaymentProcessor(strategy).process(resident, amountPaid);
+            PaymentResult result = payments.charge(resident, requestedMethod, strategy, amountPaid,
+                    PaymentService.EVENT_TICKET, "Ticket: " + event.getTitle());
             if (!result.success()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, result.message());
             }

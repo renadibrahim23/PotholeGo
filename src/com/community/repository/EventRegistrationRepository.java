@@ -80,6 +80,29 @@ public class EventRegistrationRepository {
         }
     }
 
+    public boolean isCheckedInByPaymentReference(String paymentReference) {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT 1 FROM event_registrations "
+                    + "WHERE payment_reference = ? AND checked_in_at IS NOT NULL", paymentReference)) {
+                return rs.next();
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not check event registration", e);
+            }
+        }
+    }
+
+    // a refunded ticket is cancelled: the resident can register again later
+    public boolean deleteByPaymentReference(String paymentReference) {
+        synchronized (db) {
+            try {
+                return db.execute("DELETE FROM event_registrations WHERE payment_reference = ?",
+                        paymentReference) > 0;
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not cancel event registration", e);
+            }
+        }
+    }
+
     private Optional<EventRegistration> findOne(String sql, Object... params) {
         synchronized (db) {
             try (ResultSet rs = db.query(sql, params)) {

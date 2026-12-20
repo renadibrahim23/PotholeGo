@@ -82,7 +82,7 @@ button.link:hover { background: none; color: var(--navy); }
   /* the pothole photo fades in from the right */
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 60%;
   background: url('./assets/pothole.jpg') center 55% / cover no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.5) 35%, #000 80%);
+  -webkit-mask-image: -webkit-linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.5) 35%, #000 80%);
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.5) 35%, #000 80%);
 }
 .hero::before {
@@ -163,6 +163,9 @@ td.actions button + button { margin-left: 6px; }
 .badge.online { background: var(--brand-soft); color: var(--brand); }
 .badge.check { background: #f1ecf8; color: #5b3c99; }
 .badge.inkind { background: #e8f3eb; color: var(--ok); }
+.badge.payment-success { background: #e8f3eb; color: var(--ok); }
+.badge.payment-refunded { background: var(--accent); color: var(--navy); }
+.badge.payment-failed { background: #fbeaea; color: #a32a2a; }
 .badge.task-open { background: var(--brand-soft); color: var(--brand); }
 .badge.task-full { background: var(--accent); color: var(--navy); }
 .badge.task-completed { background: #e8f3eb; color: var(--ok); }
