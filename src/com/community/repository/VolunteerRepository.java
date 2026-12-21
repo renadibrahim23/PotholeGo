@@ -32,6 +32,22 @@ public class VolunteerRepository implements VolunteerService {
 
     private final DatabaseConnection db = DatabaseConnection.getInstance();
 
+    public VolunteerRepository() {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT 1 FROM skills LIMIT 1")) {
+                if (!rs.next()) {
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Road Repair");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Electrical");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Construction");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "First Aid");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Event Organizing");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Driving");
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not seed volunteer skills", e);
+            }
+        }
+    }
 
     // Receiver methods (VolunteerService), called by the commands
     @Override
