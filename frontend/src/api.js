@@ -34,6 +34,10 @@ export const api = {
   campaign: (id) => request('GET', `/api/campaigns/${id}`),
   donate: (d) => request('POST', '/api/donations', d),
 
+  // Beneficiary needs
+  beneficiaryNeeds: () => request('GET', '/api/beneficiary-needs'),
+  offerToBeneficiaryNeed: (id) => request('POST', `/api/beneficiary-needs/${id}/offers`),
+
   // EventController
   events: () => request('GET', '/api/events'),
   adminEvents: () => request('GET', '/api/admin/events'),

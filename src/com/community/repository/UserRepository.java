@@ -35,7 +35,6 @@ public class UserRepository {
             try (ResultSet rs = db.query("SELECT 1 FROM roles LIMIT 1")) {
                 if (!rs.next()) {
                     db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 1, Role.RESIDENT);
-                    db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 2, Role.VOLUNTEER);
                     db.execute("INSERT INTO roles (id, name) VALUES (?, ?)", 3, Role.ADMIN);
                 }
             } catch (SQLException e) {

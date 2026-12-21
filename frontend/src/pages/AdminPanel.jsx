@@ -324,6 +324,8 @@ function formatEventType(type) {
 
 function EventForm({ event, onClose, onSave }) {
   const [districts, setDistricts] = useState([])
+  const today = new Date()
+  const minEndDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}T00:00`
   const [form, setForm] = useState({
     title: event?.title ?? '',
     description: event?.description ?? '',
@@ -366,7 +368,13 @@ function EventForm({ event, onClose, onSave }) {
           </label>
           <div className="two">
             <label>Starts<input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} required /></label>
-            <label>Ends<input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} required /></label>
+            <label>Ends<input
+              type="datetime-local"
+              min={!event ? minEndDate : undefined}
+              value={form.endsAt}
+              onChange={set('endsAt')}
+              required
+            /></label>
           </div>
           <label>Location<input value={form.location} onChange={set('location')} required /></label>
           <label>District (optional)

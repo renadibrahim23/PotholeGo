@@ -1,5 +1,6 @@
 package com.community.controller;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -81,8 +82,17 @@ public class EventController {
     }
 
     @GetMapping("/events")
-    public List<EventView> publicEvents() {
-        return events.findPublished().stream().map(EventView::from).toList();
+    public List<EventView> publicEvents(HttpSession session) {
+        Map<Integer, Boolean> attendanceByEvent = AuthController.findCurrentUser(session, users)
+                .filter(user -> Role.RESIDENT.equalsIgnoreCase(user.getRole().getName()))
+                .map(user -> registrations.findAttendanceByEventForUser(user.getId()))
+                .orElseGet(Map::of);
+        return events.findPublished().stream()
+                .map(event -> {
+                    Boolean attended = attendanceByEvent.get(event.getId());
+                    return EventView.from(event, attended != null, Boolean.TRUE.equals(attended));
+                })
+                .toList();
     }
 
     @GetMapping("/events/{id}")
@@ -195,6 +205,9 @@ public class EventController {
         if (event.getStatus() != EventStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only published events can mark attendance");
         }
+        if (event.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Attendance cannot be marked before the event starts");
+        }
         EventRegistration registration = registrations.findForEventAndRegistrationId(id, registrationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Attendee not found for this event"));
         if (registration.getCheckedInAt() != null) {
@@ -213,6 +226,9 @@ public class EventController {
     public EventView create(@RequestBody EventRequest request, HttpSession session) {
         User admin = AuthController.requireAdmin(session, users);
         validate(request);
+        if (request.endsAt().toLocalDate().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Event end date cannot be before today");
+        }
         validateDistrict(request.districtId());
         Event event = fromRequest(request);
         event.setStatus(EventStatus.DRAFT);

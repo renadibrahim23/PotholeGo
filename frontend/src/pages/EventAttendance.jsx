@@ -4,10 +4,25 @@ import { api, egp } from '../api.js'
 const formatDate = (value) => value ? new Date(value).toLocaleString() : 'Not attended'
 
 export default function EventAttendance({ event, onClose }) {
+  const [now, setNow] = useState(Date.now())
+  const eventStarted = new Date(event.startsAt).getTime() <= now
+  const attendanceAllowed = event.status === 'PUBLISHED' && eventStarted
   const [attendees, setAttendees] = useState([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [markingId, setMarkingId] = useState(null)
+
+  useEffect(() => {
+    const timerId = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, new Date(event.startsAt).getTime() - Date.now()))
+    const updateOnFocus = () => setNow(Date.now())
+    window.addEventListener('focus', updateOnFocus)
+    return () => {
+      window.clearTimeout(timerId)
+      window.removeEventListener('focus', updateOnFocus)
+    }
+  }, [event.startsAt])
 
   useEffect(() => {
     api.eventAttendees(event.id).then(setAttendees).catch((e) => setError(e.message))
@@ -34,8 +49,12 @@ export default function EventAttendance({ event, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <section className="modal wide" onClick={(e) => e.stopPropagation()}>
         <h2>Attendance: {event.title}</h2>
-        {event.status !== 'PUBLISHED' && (
-          <p className="muted">Attendance can be marked while the event is published.</p>
+        {!attendanceAllowed && (
+          <p className="muted">
+            {event.status !== 'PUBLISHED'
+              ? 'Attendance can only be marked for published events.'
+              : `Attendance can be marked when the event starts (${new Date(event.startsAt).toLocaleString()}).`}
+          </p>
         )}
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="error">{error}</div>}
@@ -63,7 +82,7 @@ export default function EventAttendance({ event, onClose }) {
                       ) : (
                         <button
                           className="primary"
-                          disabled={event.status !== 'PUBLISHED' || markingId !== null}
+                          disabled={!attendanceAllowed || markingId !== null}
                           onClick={() => markAttended(attendee)}
                         >
                           {markingId === attendee.registrationId ? 'Saving…' : 'Attend'}

@@ -17,9 +17,15 @@ public record EventView(
         Integer districtId,
         Integer createdBy,
         double ticketPrice,
-        EventStatus status) {
+        EventStatus status,
+        boolean registered,
+        boolean attended) {
 
     public static EventView from(Event event) {
+        return from(event, false, false);
+    }
+
+    public static EventView from(Event event, boolean registered, boolean attended) {
         return new EventView(
                 event.getId(),
                 event.getTitle(),
@@ -31,6 +37,8 @@ public record EventView(
                 event.getDistrictId(),
                 event.getCreatedBy(),
                 event.getTicketPrice(),
-                event.getStatus());
+                event.getStatus(),
+                registered,
+                attended);
     }
 }

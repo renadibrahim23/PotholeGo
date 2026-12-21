@@ -9,6 +9,7 @@ const emptyData = {
   resourcesServices: [],
   distributions: [],
   impactAssessments: [],
+  needOffers: [],
 }
 
 export default function BeneficiaryManagement({ users, campaigns }) {
@@ -67,6 +68,7 @@ export default function BeneficiaryManagement({ users, campaigns }) {
   }
   const resourceName = (id) => data.resourcesServices.find((r) => r.id === id)?.name || `#${id}`
   const enrollmentsFor = (programId) => data.enrollments.filter((e) => e.programId === programId)
+  const offersFor = (needId) => data.needOffers.filter((offer) => offer.needId === needId)
   const availableBeneficiariesFor = (programId) => {
     const enrolledIds = new Set(enrollmentsFor(programId).map((e) => e.beneficiaryId))
     return data.beneficiaries.filter((b) => b.active && !enrolledIds.has(b.id))
@@ -203,24 +205,45 @@ export default function BeneficiaryManagement({ users, campaigns }) {
       </form>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Beneficiary</th><th>Need</th><th>Priority</th><th>Identified</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>Beneficiary</th><th>Need</th><th>Priority</th><th>Identified</th><th>Status</th><th>Offers</th><th /></tr></thead>
           <tbody>
-            {data.needs.map((need) => (
-              <tr key={need.id}>
-                <td>{beneficiaryName(need.beneficiaryId)}</td>
-                <td><strong>{need.category}</strong><br />{need.description}</td>
-                <td>{need.priority}</td>
-                <td>{need.identifiedAt}</td>
-                <td><span className="badge">{need.status}</span></td>
-                <td className="actions">
-                  <button onClick={() => setStatus(api.updateBeneficiaryNeedStatus(
-                    need.id, need.status === 'OPEN' ? 'MET' : 'OPEN'))}>
-                    {need.status === 'OPEN' ? 'Mark met' : 'Reopen'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {data.needs.length === 0 && <tr><td colSpan="6" className="muted">No needs recorded yet.</td></tr>}
+            {data.needs.map((need) => {
+              const offers = offersFor(need.id)
+              return (
+                <tr key={need.id}>
+                  <td>{beneficiaryName(need.beneficiaryId)}</td>
+                  <td><strong>{need.category}</strong><br />{need.description}</td>
+                  <td>
+                    <span className={`badge need-priority-${need.priority.toLowerCase()}`}>
+                      {need.priority}
+                    </span>
+                  </td>
+                  <td className="beneficiary-need-identified">
+                    {need.identifiedAt
+                      ? new Date(`${need.identifiedAt}T00:00:00`).toLocaleDateString(undefined, {
+                        month: 'short', day: 'numeric', year: 'numeric',
+                      })
+                      : '—'}
+                  </td>
+                  <td><span className="badge">{need.status}</span></td>
+                  <td>
+                    {offers.length === 0 ? <span className="muted">None</span> : offers.map((offer) => (
+                      <div className="need-offer" key={offer.id}>
+                        <strong>{offer.userName}</strong><br />
+                        <span>{offer.userEmail} · {new Date(offer.offeredAt).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </td>
+                  <td className="actions">
+                    <button onClick={() => setStatus(api.updateBeneficiaryNeedStatus(
+                      need.id, need.status === 'OPEN' ? 'MET' : 'OPEN'))}>
+                      {need.status === 'OPEN' ? 'Mark met' : 'Reopen'}
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+            {data.needs.length === 0 && <tr><td colSpan="7" className="muted">No needs recorded yet.</td></tr>}
           </tbody>
         </table>
       </div>
