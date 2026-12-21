@@ -1,6 +1,7 @@
 package com.community.strategy.notification;
 
 import com.community.model.user.User;
+import com.community.proxy.RateLimitedNotificationProxy;
 
 import java.util.Map;
 
@@ -13,10 +14,11 @@ import com.community.repository.NotificationLogRepository;
 // panel share one sender (and therefore one active channel).
 @Component
 public class NotificationSender {
+    // each real channel sits behind a rate-limiting proxy (Proxy pattern)
     private static final Map<String, NotificationStrategy> CHANNELS = Map.of(
-            "email", new EmailStrategy(),
-            "sms", new SMSStrategy(),
-            "push", new PushStrategy());
+            "email", new RateLimitedNotificationProxy(new EmailStrategy()),
+            "sms", new RateLimitedNotificationProxy(new SMSStrategy()),
+            "push", new RateLimitedNotificationProxy(new PushStrategy()));
 
     private volatile NotificationStrategy strategy = CHANNELS.get("email"); // default
 
@@ -75,6 +77,9 @@ public class NotificationSender {
     }
 
     private static String channelName(NotificationStrategy s) {
+        if (s instanceof RateLimitedNotificationProxy proxy) {
+            s = proxy.getRealChannel(); // name the real channel, not the proxy
+        }
         return s.getClass().getSimpleName().replace("Strategy", "");
     }
 }

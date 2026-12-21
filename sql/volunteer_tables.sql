@@ -54,3 +54,35 @@ CREATE INDEX IF NOT EXISTS user_notifications_user_idx
 ALTER TABLE public.volunteer_hours DROP CONSTRAINT IF EXISTS volunteer_hours_check;
 ALTER TABLE public.volunteer_hours ADD CONSTRAINT volunteer_hours_check
     CHECK (report_id IS NOT NULL OR event_id IS NOT NULL OR task_id IS NOT NULL);
+
+-- ---------------------------------------------------------------
+-- Step 7: tasks can belong to an event, and repairs after the
+-- database was rebuilt from database/schema.sql (skills were gone,
+-- and the delete rules were lost). Safe to run more than once.
+-- ---------------------------------------------------------------
+ALTER TABLE public.volunteer_tasks
+    ADD COLUMN IF NOT EXISTS event_id integer;
+ALTER TABLE public.volunteer_tasks DROP CONSTRAINT IF EXISTS volunteer_tasks_event_id_fkey;
+ALTER TABLE public.volunteer_tasks ADD CONSTRAINT volunteer_tasks_event_id_fkey
+    FOREIGN KEY (event_id) REFERENCES public.events(id) ON DELETE SET NULL;
+
+INSERT INTO public.skills (name) VALUES
+    ('Road Repair'), ('Electrical'), ('Construction'),
+    ('First Aid'), ('Event Organizing'), ('Driving')
+ON CONFLICT (name) DO NOTHING;
+
+ALTER TABLE public.volunteer_skills DROP CONSTRAINT IF EXISTS volunteer_skills_volunteer_id_fkey;
+ALTER TABLE public.volunteer_skills ADD CONSTRAINT volunteer_skills_volunteer_id_fkey
+    FOREIGN KEY (volunteer_id) REFERENCES public.volunteers(user_id) ON DELETE CASCADE;
+ALTER TABLE public.task_assignments DROP CONSTRAINT IF EXISTS task_assignments_volunteer_id_fkey;
+ALTER TABLE public.task_assignments ADD CONSTRAINT task_assignments_volunteer_id_fkey
+    FOREIGN KEY (volunteer_id) REFERENCES public.volunteers(user_id) ON DELETE CASCADE;
+ALTER TABLE public.task_assignments DROP CONSTRAINT IF EXISTS task_assignments_task_id_fkey;
+ALTER TABLE public.task_assignments ADD CONSTRAINT task_assignments_task_id_fkey
+    FOREIGN KEY (task_id) REFERENCES public.volunteer_tasks(id) ON DELETE CASCADE;
+ALTER TABLE public.volunteer_hours DROP CONSTRAINT IF EXISTS volunteer_hours_task_id_fkey;
+ALTER TABLE public.volunteer_hours ADD CONSTRAINT volunteer_hours_task_id_fkey
+    FOREIGN KEY (task_id) REFERENCES public.volunteer_tasks(id) ON DELETE SET NULL;
+ALTER TABLE public.volunteer_hours DROP CONSTRAINT IF EXISTS volunteer_hours_volunteer_id_fkey;
+ALTER TABLE public.volunteer_hours ADD CONSTRAINT volunteer_hours_volunteer_id_fkey
+    FOREIGN KEY (volunteer_id) REFERENCES public.volunteers(user_id) ON DELETE CASCADE;
