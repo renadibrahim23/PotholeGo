@@ -259,7 +259,8 @@ CREATE TABLE IF NOT EXISTS user_notifications (
     user_id INTEGER NOT NULL REFERENCES users(id),
     message TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    is_read BOOLEAN NOT NULL DEFAULT FALSE
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    delivery_note TEXT  -- why the email / SMS / push was not sent (e.g. rate limit); NULL = sent
 );
 
 -- report_id is optional for beneficiary needs that are not tied to a report.

@@ -20,7 +20,7 @@ import com.community.strategy.notification.NotificationStrategy;
 // NotificationSender cannot tell the proxy from the real channel.
 public class RateLimitedNotificationProxy implements NotificationStrategy {
 
-    public static final int DEFAULT_LIMIT = 5;
+    public static final int DEFAULT_LIMIT = 3;
     public static final long ONE_MINUTE = 60_000;
 
     private final NotificationStrategy realChannel;

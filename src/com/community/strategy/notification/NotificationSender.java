@@ -67,7 +67,11 @@ public class NotificationSender {
         }
         if (to.getId() > 0) {
             try {
-                inbox.add(to.getId(), msg);
+                // the bell keeps every message; if the channel did not send it (e.g. the
+                // rate-limit proxy refused it), say so next to the message
+                String note = result.success() ? null
+                        : "Not sent by " + channelName(current) + ": " + result.detail();
+                inbox.add(to.getId(), msg, note);
             } catch (RuntimeException e) {
                 // the channel message was already sent; a missing inbox entry must not fail the action
                 System.err.println("Could not save in-app notification: " + e.getMessage());

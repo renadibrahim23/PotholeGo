@@ -8,12 +8,14 @@ public class InboxMessage {
     private final String message;
     private final OffsetDateTime createdAt;
     private final boolean read;
+    private final String deliveryNote;   // null = the email / SMS / push was sent
 
-    public InboxMessage(int id, String message, OffsetDateTime createdAt, boolean read) {
+    public InboxMessage(int id, String message, OffsetDateTime createdAt, boolean read, String deliveryNote) {
         this.id = id;
         this.message = message;
         this.createdAt = createdAt;
         this.read = read;
+        this.deliveryNote = deliveryNote;
     }
 
     public int getId() {
@@ -30,5 +32,9 @@ public class InboxMessage {
 
     public boolean isRead() {
         return read;
+    }
+
+    public String getDeliveryNote() {
+        return deliveryNote;
     }
 }

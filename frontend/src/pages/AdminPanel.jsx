@@ -40,6 +40,13 @@ export default function AdminPanel({ user }) {
       api.setChannel(channel).then(setNotes).catch((e) => setError(e.message))
   useEffect(() => { load() }, [])
   useEffect(() => { loadNotifications() }, [])
+  // while the Notifications section is open, keep its log current (e.g. to watch the rate-limit proxy)
+  useEffect(() => {
+    if (activeSection !== 'notifications') return
+    loadNotifications()
+    const timer = setInterval(loadNotifications, 5000)
+    return () => clearInterval(timer)
+  }, [activeSection])
 
   const loadEvents = () =>
       api.adminEvents().then(setEvents).catch((e) => setEventsError(e.message))
