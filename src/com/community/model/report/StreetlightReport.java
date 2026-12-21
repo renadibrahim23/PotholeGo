@@ -1,13 +1,24 @@
 package com.community.model.report;
-//incomplete
+
+
+import com.community.state.Report.PendingState;
+
 public class StreetlightReport extends Report{
+
+    private String poleNumber;
+
+    public StreetlightReport(){
+        this.poleNumber = "";
+        this.reportState=new PendingState();
+    }
+
     @Override
     public int getUrgencyScore() {
-        return 0;
+        return category.getBaseSeverity()+ 25;
     }
 
     @Override
     public String getDescription() {
-        return "";
+        return description + " (pole number: " + poleNumber+ ")";
     }
 }

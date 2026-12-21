@@ -4,6 +4,7 @@ import com.community.model.lookup.ReportStatus;
 import com.community.model.lookup.IssueCategory;
 import com.community.model.lookup.District;
 import com.community.model.user.Resident;
+import com.community.state.Report.PendingState;
 
 public class AccessibilityReport extends Report {
     private String facilityName;
@@ -13,12 +14,12 @@ public class AccessibilityReport extends Report {
                                District district, Resident reporter, String facilityName) {
         super(id, title, description, lat, lng, photoUrl, status, category, district, reporter);
         this.facilityName = facilityName;
+        this.reportState=new PendingState();
     }
 
     @Override
     public int getUrgencyScore() {
-       // return category.getBaseSeverity() + 10;
-        return 10; //placeholder
+        return category.getBaseSeverity() + 10;
     }
 
     @Override

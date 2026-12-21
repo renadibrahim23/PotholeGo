@@ -3,9 +3,12 @@ import com.community.model.lookup.ReportStatus;
 import com.community.model.lookup.IssueCategory;
 import com.community.model.lookup.District;
 import com.community.model.user.Resident;
+import com.community.state.Report.ReportState;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
 
 public abstract class Report {
     protected int id;
@@ -20,6 +23,7 @@ public abstract class Report {
     protected District district;
     protected Resident reporter;
     protected List<Report> duplicates = new ArrayList<>();
+    protected ReportState reportState;
 
     // used by concrete reports
     protected Report(int id, String title, String description, double lat, double lng,
@@ -46,7 +50,6 @@ public abstract class Report {
 
     public void changeStatus(ReportStatus s) { this.status = s; }
 
-    /** Returns the original report underneath any decorators. */
     public Report unwrap() { return this; }
 
     public int getId() { return id; }
@@ -61,5 +64,10 @@ public abstract class Report {
     public Resident getReporter() { return reporter; }
     public List<Report> getDuplicates() { return duplicates; }
     public void addDuplicate(Report r) { duplicates.add(r); }
+
+    public void setState(ReportState reportState){
+        this.reportState=reportState;
+    }
+    public ReportState getState() { return reportState; }
 }
 
