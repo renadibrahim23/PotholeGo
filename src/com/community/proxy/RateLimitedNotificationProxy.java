@@ -21,7 +21,7 @@ import com.community.strategy.notification.NotificationStrategy;
 public class RateLimitedNotificationProxy implements NotificationStrategy {
 
     public static final int DEFAULT_LIMIT = 3;
-    public static final long ONE_MINUTE = 60_000;
+    public static final long ONE_MINUTE = 300_000;
 
     private final NotificationStrategy realChannel;
     private final int limit;
