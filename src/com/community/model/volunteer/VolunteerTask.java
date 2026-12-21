@@ -22,6 +22,8 @@ public class VolunteerTask {
     private LocalDate taskDate;
     private int volunteersNeeded = 1;
     private List<Integer> assignedVolunteerIds = new ArrayList<>();
+    private Integer eventId;          // null = not part of an event
+    private String eventTitle;        // read-only, filled when loaded
     public enum Status {OPEN, FULL, COMPLETED, CANCELLED}
     private Status status = Status.OPEN;
 
@@ -130,6 +132,22 @@ public class VolunteerTask {
         this.volunteersNeeded = volunteersNeeded;
     }
 
+
+    public Integer getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(Integer eventId) {
+        this.eventId = eventId;
+    }
+
+    public String getEventTitle() {
+        return eventTitle;
+    }
+
+    public void setEventTitle(String eventTitle) {
+        this.eventTitle = eventTitle;
+    }
 
     public void setAssignedVolunteerIds(List<Integer> assignedVolunteerIds) {
         this.assignedVolunteerIds = assignedVolunteerIds;

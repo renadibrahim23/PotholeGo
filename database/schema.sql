@@ -143,8 +143,13 @@ CREATE TABLE IF NOT EXISTS skills (
     name VARCHAR NOT NULL UNIQUE
 );
 
+INSERT INTO skills (name) VALUES
+    ('Road Repair'), ('Electrical'), ('Construction'),
+    ('First Aid'), ('Event Organizing'), ('Driving')
+ON CONFLICT (name) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS volunteer_skills (
-    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id),
+    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id) ON DELETE CASCADE,
     skill_id INTEGER NOT NULL REFERENCES skills(id),
     PRIMARY KEY (volunteer_id, skill_id)
 );
@@ -220,25 +225,26 @@ CREATE TABLE IF NOT EXISTS volunteer_tasks (
     task_date DATE,
     volunteers_needed INTEGER NOT NULL DEFAULT 1 CHECK (volunteers_needed > 0),
     status VARCHAR NOT NULL DEFAULT 'OPEN'
-        CHECK (status IN ('OPEN', 'FULL', 'COMPLETED', 'CANCELLED'))
+        CHECK (status IN ('OPEN', 'FULL', 'COMPLETED', 'CANCELLED')),
+    event_id INTEGER REFERENCES events(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS task_assignments (
-    task_id INTEGER NOT NULL REFERENCES volunteer_tasks(id),
-    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id),
+    task_id INTEGER NOT NULL REFERENCES volunteer_tasks(id) ON DELETE CASCADE,
+    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id) ON DELETE CASCADE,
     assigned_at DATE NOT NULL DEFAULT CURRENT_DATE,
     PRIMARY KEY (task_id, volunteer_id)
 );
 
 CREATE TABLE IF NOT EXISTS volunteer_hours (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id),
+    volunteer_id INTEGER NOT NULL REFERENCES volunteers(user_id) ON DELETE CASCADE,
     report_id INTEGER REFERENCES reports(id),
     event_id INTEGER REFERENCES events(id),
     hours NUMERIC NOT NULL CHECK (hours > 0),
     logged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     notes TEXT,
-    task_id INTEGER REFERENCES volunteer_tasks(id),
+    task_id INTEGER REFERENCES volunteer_tasks(id) ON DELETE SET NULL,
     work_date DATE NOT NULL DEFAULT CURRENT_DATE
 );
 

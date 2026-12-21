@@ -103,7 +103,25 @@ public class VolunteerFacade {
         if (task.getVolunteersNeeded() < 1) {
             throw new IllegalArgumentException("A task needs at least one volunteer");
         }
+        checkEvent(task);
         return repository.createTask(task);
+    }
+
+    // a task may belong to an event: it must exist and not be cancelled;
+    // a task with no date of its own takes the event's date
+    private void checkEvent(VolunteerTask task) {
+        if (task.getEventId() == null) {
+            return;
+        }
+        VolunteerRepository.EventInfo event = repository.findEvent(task.getEventId())
+                .orElseThrow(() -> new IllegalArgumentException("No event with id " + task.getEventId()));
+        if ("CANCELLED".equals(event.status())) {
+            throw new IllegalArgumentException("The event \"" + event.title() + "\" is cancelled");
+        }
+        if (task.getTaskDate() == null) {
+            task.setTaskDate(event.date());
+        }
+        task.setEventTitle(event.title());
     }
 
     // edits the details; the status only changes through the actions (State pattern)
@@ -116,6 +134,7 @@ public class VolunteerFacade {
             throw new IllegalArgumentException("The task already has " + task.getAssignedVolunteerIds().size()
                     + " volunteers; unassign some before lowering the number needed");
         }
+        checkEvent(task);
         // changing the number needed can fill or free places: keep OPEN / FULL correct
         task.setStatus(task.isFull() ? VolunteerTask.Status.FULL : VolunteerTask.Status.OPEN);
         VolunteerTask saved = repository.updateTask(task);

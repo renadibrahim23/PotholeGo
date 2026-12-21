@@ -79,7 +79,7 @@ export default function VolunteerAdmin() {
             <tbody>
               {tasks.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.title}</td>
+                  <td>{t.title}{t.eventTitle && <div className="muted">Event: {t.eventTitle}</div>}</td>
                   <td>{t.taskDate ?? '—'}</td>
                   <td>{t.requiredSkill?.name ?? 'Any'}</td>
                   <td>{t.assignedVolunteerIds.length} / {t.volunteersNeeded}</td>
@@ -252,8 +252,16 @@ function TaskForm({ task, skills, onClose, onSave }) {
     requiredSkillId: task?.requiredSkill?.id ?? '',
     taskDate: task?.taskDate ?? '',
     volunteersNeeded: task?.volunteersNeeded ?? 1,
+    eventId: task?.eventId ?? '',
   })
   const [error, setError] = useState('')
+  const [events, setEvents] = useState([])
+  // events a task can belong to: every event that is not cancelled
+  useEffect(() => {
+    api.adminEvents()
+      .then((list) => setEvents(list.filter((ev) => ev.status !== 'CANCELLED' || ev.id === task?.eventId)))
+      .catch(() => setEvents([]))
+  }, [])
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
   const submit = (e) => {
@@ -265,6 +273,7 @@ function TaskForm({ task, skills, onClose, onSave }) {
       requiredSkillId: form.requiredSkillId === '' ? null : Number(form.requiredSkillId),
       taskDate: form.taskDate === '' ? null : form.taskDate,
       volunteersNeeded: Number(form.volunteersNeeded),
+      eventId: form.eventId === '' ? null : Number(form.eventId),
     }).catch((err) => setError(err.message))
   }
 
@@ -274,6 +283,16 @@ function TaskForm({ task, skills, onClose, onSave }) {
         <h2>{task ? 'Edit task' : 'New volunteer task'}</h2>
         <label>Title<input value={form.title} onChange={set('title')} required /></label>
         <label>Description<textarea value={form.description} onChange={set('description')} /></label>
+        <label>Event
+          <select value={form.eventId} onChange={set('eventId')}>
+            <option value="">Not part of an event</option>
+            {events.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.title} · {new Date(ev.startsAt).toLocaleDateString()}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="two">
           <label>Required skill
             <select value={form.requiredSkillId} onChange={set('requiredSkillId')}>
@@ -281,7 +300,9 @@ function TaskForm({ task, skills, onClose, onSave }) {
               {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
-          <label>Date<input type="date" value={form.taskDate} onChange={set('taskDate')} /></label>
+          <label>Date<input type="date" value={form.taskDate} onChange={set('taskDate')} />
+            {form.eventId !== '' && form.taskDate === '' && <span className="muted">Empty = the event's date</span>}
+          </label>
         </div>
         <label>Volunteers needed
           <input type="number" min="1" step="1" value={form.volunteersNeeded} onChange={set('volunteersNeeded')} required />
