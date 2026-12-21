@@ -60,10 +60,10 @@ Logins are kept in server memory, so everyone has to log in again after the back
 | My Panel | Your donations, receipts and profile editing |
 | Admin Panel | Log in as the demo admin: stats, campaign create/edit/delete, remove donations, change roles |
 | Events | As admin, create, publish, edit, or cancel events, optionally assign a district, and have the creator recorded automatically. Residents can register and receive a simulated confirmation; admins can mark attendance. Attended residents can print a certificate. |
-| Beneficiaries | As admin, add beneficiaries and needs, manage active community programs and enrollments, record distributions, and assess program impact. Deleting a program also deletes its enrollments and their distribution/impact history. Needs can be `OPEN` or `MET`. |
+| Beneficiaries | As admin, add beneficiaries and needs, manage active community programs and enrollments, record distributions, and assess program impact. Residents can offer help for open needs; admins review offers and confirm fulfillment by marking a need `MET`. Deleting a program also deletes its enrollments and their distribution/impact history. |
 | Persistence | Restart the backend: everything is still there (also visible in Supabase's Table Editor) |
 
-For an existing database, rerun `database/schema.sql` before using event districts or beneficiary management. It adds the columns/tables idempotently; the application does not apply schema changes automatically.
+For an existing database, rerun `database/schema.sql` before using event districts, beneficiary management, or resident need offers. It adds the columns/tables idempotently; the application does not apply schema changes automatically.
 
 ## Troubleshooting
 
@@ -82,7 +82,7 @@ For an existing database, rerun `database/schema.sql` before using event distric
 | Campaigns | `campaigns` (the model's `title` is the `name` column) |
 | Donations | `donations` plus `online_donations`, `check_donations` or `in_kind_donations` |
 | Events | `events`, `event_registrations`, `districts` |
-| Beneficiaries | `beneficiaries`, `beneficiary_needs`, `community_programs`, `program_enrollments`, `resources_services`, `distributions`, `impact_assessments` |
+| Beneficiaries | `beneficiaries`, `beneficiary_needs`, `beneficiary_need_offers`, `community_programs`, `program_enrollments`, `resources_services`, `distributions`, `impact_assessments` |
 | Lookups | `roles`, `donation_types` |
 
 `database/schema.sql` is the source of truth for the database tables used by the implemented modules.
@@ -122,6 +122,8 @@ For an existing database, rerun `database/schema.sql` before using event distric
 | | DELETE | `/api/admin/beneficiaries/programs/{id}` | Admin (also deletes enrollments and related history) |
 | | POST/PUT | `/api/admin/beneficiaries/programs/{id}/enrollments`, `/api/admin/beneficiaries/enrollments/{id}/status` | Admin |
 | | POST | `/api/admin/beneficiaries/resources-services`, `/api/admin/beneficiaries/enrollments/{id}/distributions`, `/api/admin/beneficiaries/enrollments/{id}/assessments` | Admin |
+| BeneficiaryNeedController | GET | `/api/beneficiary-needs` | Public (open needs only) |
+| | POST | `/api/beneficiary-needs/{id}/offers` | Resident (one offer per need; admin confirms fulfillment) |
 
 ## Document generation
 

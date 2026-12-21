@@ -17,8 +17,10 @@ import com.community.model.beneficiary.BeneficiaryType;
 import com.community.model.beneficiary.CommunityProgram;
 import com.community.model.beneficiary.Distribution;
 import com.community.model.beneficiary.ImpactAssessment;
+import com.community.model.beneficiary.NeedOffer;
 import com.community.model.beneficiary.ProgramEnrollment;
 import com.community.model.beneficiary.ResourceService;
+import com.community.view.BeneficiaryNeedView;
 
 @Repository
 public class BeneficiaryRepository {
@@ -54,6 +56,59 @@ public class BeneficiaryRepository {
 
     public Optional<BeneficiaryNeed> findNeedById(int id) {
         return queryOne("SELECT * FROM beneficiary_needs WHERE id = ?", BeneficiaryRepository::toNeed, id);
+    }
+
+    public List<BeneficiaryNeedView> findOpenNeedsForPublic(Integer userId) {
+        return queryList(
+                "SELECT n.id, n.beneficiary_id, b.name AS beneficiary_name, n.category, n.description, "
+                        + "n.priority, n.identified_at, EXISTS (SELECT 1 FROM beneficiary_need_offers o "
+                        + "WHERE o.need_id = n.id AND o.user_id = ?) AS offered_by_me "
+                        + "FROM beneficiary_needs n JOIN beneficiaries b ON b.id = n.beneficiary_id "
+                        + "WHERE n.status = 'OPEN' AND b.active = TRUE "
+                        + "ORDER BY n.identified_at DESC, n.priority DESC, n.id DESC",
+                rs -> new BeneficiaryNeedView(
+                        rs.getInt("id"),
+                        rs.getInt("beneficiary_id"),
+                        rs.getString("beneficiary_name"),
+                        rs.getString("category"),
+                        rs.getString("description"),
+                        BeneficiaryNeed.Priority.valueOf(rs.getString("priority")),
+                        localDate(rs.getDate("identified_at")),
+                        rs.getBoolean("offered_by_me")),
+                userId);
+    }
+
+    public boolean isNeedOpen(int id) {
+        return queryOne(
+                "SELECT 1 FROM beneficiary_needs n "
+                        + "JOIN beneficiaries b ON b.id = n.beneficiary_id "
+                        + "WHERE n.id = ? AND n.status = 'OPEN' AND b.active = TRUE",
+                rs -> rs.getInt(1),
+                id).isPresent();
+    }
+
+    public boolean createNeedOffer(int needId, int userId) {
+        synchronized (db) {
+            try (ResultSet rs = db.query(
+                    "INSERT INTO beneficiary_need_offers (need_id, user_id) "
+                            + "SELECT n.id, ? FROM beneficiary_needs n "
+                            + "JOIN beneficiaries b ON b.id = n.beneficiary_id "
+                            + "WHERE n.id = ? AND n.status = 'OPEN' AND b.active = TRUE "
+                            + "ON CONFLICT (need_id, user_id) DO NOTHING RETURNING id",
+                    userId, needId)) {
+                return rs.next();
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not save beneficiary need offer", e);
+            }
+        }
+    }
+
+    public List<NeedOffer> findNeedOffers() {
+        return queryList(
+                "SELECT o.id, o.need_id, o.user_id, u.name AS user_name, u.email AS user_email, o.offered_at "
+                        + "FROM beneficiary_need_offers o JOIN users u ON u.id = o.user_id "
+                        + "ORDER BY o.offered_at, o.id",
+                BeneficiaryRepository::toNeedOffer);
     }
 
     public BeneficiaryNeed createNeed(BeneficiaryNeed need) {
@@ -246,6 +301,17 @@ public class BeneficiaryRepository {
         need.setIdentifiedAt(localDate(rs.getDate("identified_at")));
         need.setResolvedAt(localDate(rs.getDate("resolved_at")));
         return need;
+    }
+
+    private static NeedOffer toNeedOffer(ResultSet rs) throws SQLException {
+        NeedOffer offer = new NeedOffer();
+        offer.setId(rs.getInt("id"));
+        offer.setNeedId(rs.getInt("need_id"));
+        offer.setUserId(rs.getInt("user_id"));
+        offer.setUserName(rs.getString("user_name"));
+        offer.setUserEmail(rs.getString("user_email"));
+        offer.setOfferedAt(rs.getTimestamp("offered_at").toLocalDateTime());
+        return offer;
     }
 
     private static CommunityProgram toProgram(ResultSet rs) throws SQLException {

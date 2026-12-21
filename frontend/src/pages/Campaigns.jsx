@@ -7,13 +7,37 @@ const EMPTY = { type: 'Online', amount: '', checkNumber: '', bankName: '', itemN
 
 export default function Campaigns({ user, onLogin }) {
   const [campaigns, setCampaigns] = useState([])
+  const [needs, setNeeds] = useState([])
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
+  const [needsError, setNeedsError] = useState('')
+  const [offeringNeedId, setOfferingNeedId] = useState(null)
 
   const load = () => api.campaigns().then(setCampaigns).catch((e) => setError(e.message))
-  useEffect(() => { load() }, [])
+  const loadNeeds = () => api.beneficiaryNeeds().then(setNeeds).catch((e) => setNeedsError(e.message))
+  useEffect(() => {
+    load()
+    loadNeeds()
+  }, [])
 
   const donate = (c) => (user ? setSelected(c) : onLogin())
+  const offerToHelp = async (needId) => {
+    if (!user) {
+      onLogin()
+      return
+    }
+    setNeedsError('')
+    setOfferingNeedId(needId)
+    try {
+      await api.offerToBeneficiaryNeed(needId)
+      setNeeds((current) => current.map((need) =>
+        need.id === needId ? { ...need, offeredByMe: true } : need))
+    } catch (e) {
+      setNeedsError(e.message)
+    } finally {
+      setOfferingNeedId(null)
+    }
+  }
 
   return (
     <section>
@@ -34,6 +58,51 @@ export default function Campaigns({ user, onLogin }) {
           </article>
         ))}
       </div>
+      <section className="beneficiary-needs-section">
+        <h2>Beneficiary needs</h2>
+        <p className="muted">
+          Offer to help with an open need. An administrator will confirm when the need has been met.
+        </p>
+        {needsError && <div className="error">{needsError}</div>}
+        <div className="grid beneficiary-needs-grid">
+          {needs.map((need) => {
+            const isResident = user?.role === 'Resident'
+            return (
+              <article key={need.id} className="card beneficiary-need-card">
+                <div className="beneficiary-need-content">
+                  <p className="muted">{need.beneficiaryName}</p>
+                  <div className="beneficiary-need-heading">
+                    <h3>{need.category}</h3>
+                    <span className={`badge need-priority-${need.priority.toLowerCase()}`}>
+                      {need.priority}
+                    </span>
+                  </div>
+                  <p>{need.description}</p>
+                  <p className="muted">
+                    {need.identifiedAt && `Listed ${new Date(`${need.identifiedAt}T00:00:00`).toLocaleDateString()}`}
+                  </p>
+                </div>
+                <div className="card-foot">
+                  {isResident ? (
+                    <button
+                      className="primary"
+                      disabled={need.offeredByMe || offeringNeedId === need.id}
+                      onClick={() => offerToHelp(need.id)}
+                    >
+                      {need.offeredByMe ? 'Offer sent' : offeringNeedId === need.id ? 'Sending…' : 'I can help'}
+                    </button>
+                  ) : !user ? (
+                    <button className="primary" onClick={onLogin}>Log in to help</button>
+                  ) : (
+                    <span className="muted">Admin verification required</span>
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+        {needs.length === 0 && !needsError && <p className="muted">There are no open beneficiary needs right now.</p>}
+      </section>
       {selected && (
         <DonateForm campaign={selected} onClose={() => setSelected(null)} onDone={load} />
       )}

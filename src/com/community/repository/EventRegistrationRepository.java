@@ -4,7 +4,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
@@ -46,6 +48,21 @@ public class EventRegistrationRepository {
 
     public Optional<EventRegistration> findForEventAndUser(int eventId, int userId) {
         return findOne(REGISTRATION_COLUMNS + "WHERE r.event_id = ? AND r.user_id = ?", eventId, userId);
+    }
+
+    public Map<Integer, Boolean> findAttendanceByEventForUser(int userId) {
+        synchronized (db) {
+            try (ResultSet rs = db.query(
+                    "SELECT event_id, checked_in_at FROM event_registrations WHERE user_id = ?", userId)) {
+                Map<Integer, Boolean> attendanceByEvent = new HashMap<>();
+                while (rs.next()) {
+                    attendanceByEvent.put(rs.getInt("event_id"), rs.getTimestamp("checked_in_at") != null);
+                }
+                return attendanceByEvent;
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not load user event attendance", e);
+            }
+        }
     }
 
     public Optional<EventRegistration> findForEventAndRegistrationId(int eventId, int registrationId) {
