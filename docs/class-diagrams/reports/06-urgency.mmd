@@ -1,0 +1,66 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Calculating urgency
+    direction TB
+    class ReportController {
+        +get(id, strategy, session) ReportView
+    }
+    class Strategy {
+        <<enumeration>>
+        SAFETY_FIRST
+        ACCESSIBILITY
+        REPORT_COUNT
+    }
+    class UrgencyStrategy {
+        <<interface>>
+        +calculate(report) int
+    }
+    class SafetyFirstStrategy {
+        +calculate(report) int
+    }
+    class AccessibilityStrategy {
+        +calculate(report) int
+    }
+    class ReportCountStrategy {
+        +calculate(report) int
+        +calculate(report, duplicateCount) int
+    }
+    class Report {
+        <<abstract>>
+        +getUrgencyScore() int*
+        +getDuplicates() List~Report~
+        +unwrap() Report
+    }
+    class UrgencyEvaluator {
+        -UrgencyStrategy strategy
+        +setStrategy(strategy) void
+        +evaluate(report) int
+    }
+    ReportController ..> Strategy : reads
+    ReportController ..> SafetyFirstStrategy : default
+    ReportController ..> AccessibilityStrategy
+    ReportController ..> ReportCountStrategy : passes link count
+    SafetyFirstStrategy ..|> UrgencyStrategy
+    AccessibilityStrategy ..|> UrgencyStrategy
+    ReportCountStrategy ..|> UrgencyStrategy
+    UrgencyEvaluator --> UrgencyStrategy : strategy
+    UrgencyStrategy ..> Report : scores
+    style UrgencyStrategy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style Strategy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

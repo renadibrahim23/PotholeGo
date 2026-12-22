@@ -25,6 +25,17 @@ public abstract class Report {
     protected List<Report> duplicates = new ArrayList<>();
     protected ReportState reportState;
 
+    public record Data(int id, String title, String description, double lat, double lng,
+                       String photoUrl, LocalDate createdAt, ReportStatus status, IssueCategory category,
+                       District district, Resident reporter, ReportState state) {}
+
+    protected Report(Data data) {
+        this(data.id(), data.title(), data.description(), data.lat(), data.lng(), data.photoUrl(),
+                data.status(), data.category(), data.district(), data.reporter());
+        createdAt = data.createdAt();
+        reportState = data.state();
+    }
+
     // used by concrete reports
     protected Report(int id, String title, String description, double lat, double lng,
                      String photoUrl, ReportStatus status, IssueCategory category,

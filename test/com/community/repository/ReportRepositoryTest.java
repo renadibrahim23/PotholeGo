@@ -174,6 +174,39 @@ class ReportRepositoryTest {
     }
 
     @Test
+    void roadMatchesNeedADistrictAndCannotOverrideMorePreciseLocations() throws SQLException {
+        var street = Map.of("road_name", " Main   St ");
+        var sameRoad = Map.of("road_name", "main st");
+        var local = new Details("Near school", null, 11, "   ", null, null, 2);
+        var otherDistrict = new Details("Near school", null, 12, null, null, null, 2);
+        var differentAddress = new Details("Other block", null, 11, "72 Main St", null, null, 2);
+        int first = reports.create(DETAILS, 31, 41, 21, Subtype.POTHOLE, street, List.of());
+        int second = reports.create(local, 31, 41, 22, Subtype.POTHOLE, sameRoad, List.of());
+        reports.create(otherDistrict, 31, 41, 22, Subtype.POTHOLE, sameRoad, List.of());
+        reports.create(differentAddress, 31, 41, 22, Subtype.POTHOLE, sameRoad, List.of());
+        reports.create(local, 31, 41, 22);
+        assertEquals(List.of(new ReportRepository.DuplicateMatch(second, "ROAD", null)),
+                reports.possibleDuplicates(first, 50).get(first));
+    }
+
+    @Test
+    void openReportsMatchAcrossDistrictBoundariesAndIgnoreClosedReports() throws SQLException {
+        var acrossBoundary = new Details("Nearby", null, 12, null,
+                DETAILS.latitude(), DETAILS.longitude(), 3);
+        try (var sql = connection.createStatement()) {
+            sql.execute("INSERT INTO report_statuses (id, name) OVERRIDING SYSTEM VALUE VALUES "
+                    + "(43, 'Assigned'), (44, 'In Progress'), (45, 'Resolved')");
+        }
+        int first = reports.create(DETAILS, 31, 43, 21);
+        int other = reports.create(acrossBoundary, 31, 44, 22);
+        reports.create(DETAILS, 31, 45, 22);
+        assertEquals(List.of(new ReportRepository.DuplicateMatch(other, "PIN", 0)),
+                reports.possibleDuplicates(null, 50).get(first));
+        reports.addDuplicate(other, first);
+        assertTrue(reports.possibleDuplicates(null, 50).isEmpty());
+    }
+
+    @Test
     void duplicateLinksAreDirectionalAndIdempotent() throws SQLException {
         int original = reports.create(DETAILS, 31, 41, 21);
         int first = reports.create(DETAILS, 31, 41, 22);

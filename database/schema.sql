@@ -222,7 +222,6 @@ CREATE TABLE IF NOT EXISTS volunteer_tasks (
     title VARCHAR NOT NULL,
     description TEXT,
     required_skill_id INTEGER REFERENCES skills(id),
-    event_id INTEGER,
     task_date DATE,
     volunteers_needed INTEGER NOT NULL DEFAULT 1 CHECK (volunteers_needed > 0),
     status VARCHAR NOT NULL DEFAULT 'OPEN'

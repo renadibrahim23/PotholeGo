@@ -1,0 +1,92 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Saving and loading reports
+    direction TB
+    class ReportController {
+        -Connections connections
+        -transaction(operation) T
+        -summary(row) Summary
+        -validate(request) void
+    }
+    class Connections {
+        <<interface>>
+        +open() Connection
+    }
+    class Operation {
+        <<interface>>
+        +run(reports) T
+    }
+    class DatabaseConnection {
+        <<Singleton>>
+        +getInstance() DatabaseConnection$
+        +openConnection() Connection$
+    }
+    class Connection {
+        <<JDBC>>
+        +setAutoCommit(enabled) void
+        +commit() void
+        +rollback() void
+        +close() void
+    }
+    class ReportRepository {
+        -Connection connection
+        +loadOrSeedCategories() List~IssueCategory~
+        +loadOrSeedStatuses() List~ReportStatus~
+        +create(details, categoryId, initialStatusId, reporterId) int
+        +create(Details, int, int, int, Subtype, Map, List~Decorator~) int
+    +findById(id, forUpdate) Optional~ReportRow~
+        +findAll() List~ReportRow~
+        +findByReporterId(reporterId) List~ReportRow~
+        +update(id, details) boolean
+        +updateStatus(id, expectedStatusId, newStatusId) boolean
+        +saveSubtype(reportId, subtype, fields) void
+        +getSubtype(reportId, subtype) Optional~Map~
+        +addDecorator(reportId, type, configuration) void
+        +getDecoratorsByReportId(reportId) List~Decorator~
+        +removeAllDecorators(reportId) boolean
+        +deleteWithDetails(id) boolean
+    }
+    class ReportRow {
+        <<record>>
+        +int id
+        +Details details
+        +int categoryId
+        +int statusId
+        +int reporterId
+        +OffsetDateTime createdAt
+        +OffsetDateTime updatedAt
+    }
+    class Decorator {
+        <<record>>
+        +String type
+        +String configuration
+    }
+    %% The complete overload also receives subtype, fields and decorators.
+    ReportController --> Connections
+    ReportController ..> Operation : runs
+    ReportController ..> ReportRepository : creates
+    Operation ..> ReportRepository : receives
+    Connections ..> DatabaseConnection : method reference
+    DatabaseConnection ..> Connection : opens
+    ReportRepository --> "1" Connection
+    ReportRepository ..> ReportRow : maps
+    ReportRepository ..> Decorator : stores
+    style ReportRepository fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style Connection fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

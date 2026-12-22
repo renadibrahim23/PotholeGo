@@ -7,6 +7,10 @@ public interface ReportState {
         throw new IllegalStateException("Cannot assign report in current state");
     }
 
+    default void unassign(Report report) {
+        throw new IllegalStateException("Cannot unassign report in current state");
+    }
+
     default void startWork(Report report) {
         throw new IllegalStateException("Cannot start work in current state");
     }

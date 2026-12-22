@@ -1,0 +1,75 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Hazards and photo evidence
+    direction TB
+    class Report {
+        <<abstract>>
+        +getUrgencyScore() int*
+        +getDescription() String*
+        +getPhotoUrl() String
+        +unwrap() Report
+    }
+    class ReportDecorator {
+        <<abstract>>
+        #Report report
+        +ReportDecorator(report)
+        +getUrgencyScore() int
+        +getDescription() String
+        +getPhotoUrl() String
+        +unwrap() Report
+    }
+    class NearSchoolDecorator {
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class NearHospitalDecorator {
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class AccessibilityHazardDecorator {
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class PhotoEvidenceDecorator {
+        +PhotoEvidenceDecorator(report)
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class ReportController {
+        -validatePhoto(photo) void$
+        -decorators(request) List~Decorator~$
+        +get(id, strategy, session) ReportView
+    }
+    class Decorator {
+        <<record>>
+        +String type
+        +String configuration
+    }
+    %% Decorator is a stored ReportRepository record. ReportDecorator is the domain wrapper.
+    Report <|-- ReportDecorator
+    ReportDecorator --> "1" Report : wraps
+    ReportDecorator <|-- NearSchoolDecorator
+    ReportDecorator <|-- NearHospitalDecorator
+    ReportDecorator <|-- AccessibilityHazardDecorator
+    ReportDecorator <|-- PhotoEvidenceDecorator
+    ReportController ..> Decorator : encodes tags
+    ReportController ..> ReportDecorator : applies wrappers
+    style ReportDecorator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style Decorator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

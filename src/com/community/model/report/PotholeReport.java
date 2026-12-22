@@ -2,9 +2,13 @@ package com.community.model.report;
 
 import com.community.state.Report.PendingState;
 
-//incomplete
 public class PotholeReport extends Report{
     private double depthCm;
+
+    public PotholeReport(Data data, double depthCm) {
+        super(data);
+        this.depthCm = depthCm;
+    }
 
     public PotholeReport(double depthCm) {
         this.depthCm = depthCm;

@@ -1,5 +1,8 @@
 package com.community.repository;
 
+import com.community.model.lookup.IssueCategory;
+import com.community.model.lookup.ReportStatus;
+
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -30,7 +33,38 @@ public final class ReportRepository {
     public record ReportRow(int id, Details details, int categoryId, int statusId,
                             int reporterId, OffsetDateTime createdAt, OffsetDateTime updatedAt) {}
 
-    // The service supplies the initial status and authenticated resident's ID.
+    // Resolve IDs by name so existing lookup rows and their severity settings are preserved.
+    public List<IssueCategory> loadOrSeedCategories() throws SQLException {
+        execute("""
+                INSERT INTO issue_categories (name)
+                SELECT name FROM (VALUES ('Pothole'), ('Streetlight'), ('Sidewalk'), ('Accessibility')) AS defaults(name)
+                WHERE NOT EXISTS (SELECT 1 FROM issue_categories c WHERE lower(c.name) = lower(defaults.name))
+                ON CONFLICT DO NOTHING
+                """);
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT id, name, base_severity FROM issue_categories ORDER BY id")) {
+            List<IssueCategory> result = new ArrayList<>();
+            while (rows.next()) result.add(new IssueCategory(rows.getInt(1), rows.getString(2), rows.getInt(3)));
+            return result;
+        }
+    }
+
+    public List<ReportStatus> loadOrSeedStatuses() throws SQLException {
+        execute("""
+                INSERT INTO report_statuses (name)
+                SELECT name FROM (VALUES ('Pending'), ('Assigned'), ('In Progress'), ('Resolved'), ('Rejected')) AS defaults(name)
+                WHERE NOT EXISTS (SELECT 1 FROM report_statuses s WHERE lower(s.name) = lower(defaults.name))
+                ON CONFLICT DO NOTHING
+                """);
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT id, name FROM report_statuses ORDER BY id")) {
+            List<ReportStatus> result = new ArrayList<>();
+            while (rows.next()) result.add(new ReportStatus(rows.getInt(1), rows.getString(2)));
+            return result;
+        }
+    }
+
+    // The caller supplies the initial status and authenticated resident's ID.
     public int create(Details details, int categoryId, int initialStatusId, int reporterId)
             throws SQLException {
         String sql = """
@@ -56,7 +90,12 @@ public final class ReportRepository {
     }
 
     public Optional<ReportRow> findById(int id) throws SQLException {
-        try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM reports WHERE id = ?")) {
+        return findById(id, false);
+    }
+
+    public Optional<ReportRow> findById(int id, boolean forUpdate) throws SQLException {
+        String sql = "SELECT * FROM reports WHERE id = ?" + (forUpdate ? " FOR UPDATE" : "");
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
@@ -70,6 +109,46 @@ public final class ReportRepository {
 
     public List<ReportRow> findByReporterId(int reporterId) throws SQLException {
         return listReports(reporterId);
+    }
+
+    public List<ReportRow> findByVolunteerId(int volunteerId) throws SQLException {
+        return queryReports("""
+                SELECT r.* FROM reports r JOIN report_volunteers v ON v.report_id = r.id
+                WHERE v.volunteer_id = ? ORDER BY v.assigned_at DESC, r.id DESC
+                """, volunteerId);
+    }
+
+    // Load all teams in one query for the admin list, or just one team for an edit.
+    public Map<Integer, List<Integer>> assignedVolunteers(Integer reportId) throws SQLException {
+        String sql = "SELECT report_id, volunteer_id FROM report_volunteers"
+                + (reportId == null ? "" : " WHERE report_id = ?") + " ORDER BY assigned_at, volunteer_id";
+        Map<Integer, List<Integer>> teams = new LinkedHashMap<>();
+        try (var statement = connection.prepareStatement(sql)) {
+            if (reportId != null) statement.setInt(1, reportId);
+            try (var rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    teams.computeIfAbsent(rows.getInt(1), key -> new ArrayList<>()).add(rows.getInt(2));
+                }
+            }
+        }
+        return teams;
+    }
+
+    public boolean assignVolunteer(int reportId, int volunteerId) throws SQLException {
+        return execute("""
+                INSERT INTO report_volunteers (report_id, volunteer_id)
+                SELECT ?, user_id FROM volunteers WHERE user_id = ?
+                ON CONFLICT (report_id, volunteer_id) DO NOTHING
+                """, reportId, volunteerId);
+    }
+
+    public boolean unassignVolunteer(int reportId, int volunteerId) throws SQLException {
+        return execute("DELETE FROM report_volunteers WHERE report_id = ? AND volunteer_id = ?",
+                reportId, volunteerId);
+    }
+
+    public void updateVolunteerStatus(int reportId, String status) throws SQLException {
+        execute("UPDATE report_volunteers SET status = ? WHERE report_id = ?", status, reportId);
     }
 
     private List<ReportRow> listReports(Integer reporterId) throws SQLException {
@@ -122,6 +201,20 @@ public final class ReportRepository {
         return execute("DELETE FROM reports WHERE id = ?", id);
     }
 
+    // Only remove report-owned data. Leave volunteer history and beneficiary work intact.
+    public boolean deleteWithDetails(int id) throws SQLException {
+        if (connection.getAutoCommit()) throw new SQLException("Deleting a report requires a transaction");
+        removeAllDecorators(id);
+        execute("DELETE FROM report_duplicates WHERE report_id = ? OR duplicate_report_id = ?", id, id);
+        for (Subtype type : Subtype.values()) {
+            execute("DELETE FROM " + type.table + " WHERE report_id = ?", id);
+        }
+        return execute("""
+                DELETE FROM reports WHERE id = ?
+                AND NOT EXISTS (SELECT 1 FROM beneficiary_needs WHERE report_id = ?)
+                """, id, id);
+    }
+
     public enum Subtype {
         POTHOLE("pothole_reports"), ACCESSIBILITY("accessibility_reports"),
         SIDEWALK("sidewalk_reports"), STREETLIGHT("streetlight_reports");
@@ -135,7 +228,7 @@ public final class ReportRepository {
 
     public record Decorator(String type, String configuration) {}
 
-    // Save a complete new report. Join an existing transaction if the service started one.
+    // Save a complete new report, joining the caller's transaction when present.
     public int create(Details details, int categoryId, int initialStatusId, int reporterId,
                       Subtype subtype, Map<String, ?> fields, List<Decorator> decorators)
             throws SQLException {
@@ -225,6 +318,79 @@ public final class ReportRepository {
 
     public boolean removeAllDecorators(int reportId) throws SQLException {
         return execute("DELETE FROM report_decorators WHERE report_id = ?", reportId);
+    }
+
+    public record DuplicateMatch(int id, String reason, Integer distanceMeters) {}
+
+    // Compare each open pair once. Two pins take precedence over a shared street or address.
+    public Map<Integer, List<DuplicateMatch>> possibleDuplicates(Integer reportId, int radiusMeters) throws SQLException {
+        String sql = """
+                WITH active AS (
+                    SELECT r.id, r.category_id, r.district_id,
+                           r.latitude::float8 AS lat, r.longitude::float8 AS lon,
+                           r.latitude IS NOT NULL AND r.longitude IS NOT NULL AS pinned,
+                           nullif(trim(lower(regexp_replace(r.address, '[[:space:]]+', ' ', 'g'))), '') AS address,
+                           nullif(trim(lower(regexp_replace(p.road_name, '[[:space:]]+', ' ', 'g'))), '') AS road
+                    FROM reports r
+                    JOIN report_statuses s ON s.id = r.status_id
+                    LEFT JOIN pothole_reports p ON p.report_id = r.id
+                    WHERE lower(s.name) IN ('pending', 'assigned', 'in progress')
+                )
+                SELECT a.id, b.id, a.lat, a.lon, b.lat, b.lon,
+                       CASE WHEN a.pinned AND b.pinned THEN 'PIN'
+                            WHEN a.address = b.address THEN 'ADDRESS' ELSE 'ROAD' END
+                FROM active a JOIN active b ON a.category_id = b.category_id AND a.id < b.id
+                WHERE CASE WHEN a.pinned AND b.pinned THEN abs(a.lat - b.lat) <= ? / 110000.0
+                           WHEN a.district_id <> b.district_id THEN false
+                           WHEN a.address IS NOT NULL AND b.address IS NOT NULL THEN a.address = b.address
+                           ELSE a.road = b.road END
+                  AND NOT EXISTS (SELECT 1 FROM report_duplicates d
+                       WHERE (d.report_id = a.id AND d.duplicate_report_id = b.id)
+                          OR (d.report_id = b.id AND d.duplicate_report_id = a.id))
+                """ + (reportId == null ? "" : " AND (a.id = ? OR b.id = ?)") + " ORDER BY a.id, b.id";
+        Map<Integer, List<DuplicateMatch>> matches = new LinkedHashMap<>();
+        try (var ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, radiusMeters);
+            if (reportId != null) {
+                ps.setInt(2, reportId);
+                ps.setInt(3, reportId);
+            }
+            try (var rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    int first = rows.getInt(1), second = rows.getInt(2);
+                    String reason = rows.getString(7);
+                    Integer distance = null;
+                    if ("PIN".equals(reason)) {
+                        double meters = distanceMeters(rows.getDouble(3), rows.getDouble(4), rows.getDouble(5), rows.getDouble(6));
+                        if (meters > radiusMeters) continue;
+                        distance = (int) Math.round(meters);
+                    }
+                    matches.computeIfAbsent(first, key -> new ArrayList<>()).add(new DuplicateMatch(second, reason, distance));
+                    matches.computeIfAbsent(second, key -> new ArrayList<>()).add(new DuplicateMatch(first, reason, distance));
+                }
+            }
+        }
+        return matches;
+    }
+
+    // Haversine distance on a sphere, in meters.
+    private static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        double dy = Math.sin(Math.toRadians(lat2 - lat1) / 2);
+        double dx = Math.sin(Math.toRadians(lon2 - lon1) / 2);
+        double h = dy * dy + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * dx * dx;
+        return 2 * 6_371_000 * Math.asin(Math.sqrt(Math.min(1, h)));
+    }
+
+    public List<Integer> originalIds(int duplicateId) throws SQLException {
+        try (var ps = connection.prepareStatement(
+                "SELECT report_id FROM report_duplicates WHERE duplicate_report_id = ? ORDER BY report_id")) {
+            ps.setInt(1, duplicateId);
+            try (var rows = ps.executeQuery()) {
+                List<Integer> ids = new ArrayList<>();
+                while (rows.next()) ids.add(rows.getInt(1));
+                return ids;
+            }
+        }
     }
 
     public boolean addDuplicate(int originalId, int duplicateId) throws SQLException {

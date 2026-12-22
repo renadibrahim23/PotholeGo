@@ -2,10 +2,14 @@ package com.community.model.report;
 
 import com.community.state.Report.PendingState;
 
-//incomplete
 public class SidewalkReport extends Report{
 
     private double lengthMeters;
+
+    public SidewalkReport(Data data, double lengthMeters) {
+        super(data);
+        this.lengthMeters = lengthMeters;
+    }
 
     public SidewalkReport(double lengthMeters) {
         this.lengthMeters = lengthMeters;
@@ -17,7 +21,7 @@ public class SidewalkReport extends Report{
     }
 
     public String getDescription() {
-        return description + " (length in cmw: " + lengthMeters + ")";
+        return description + " (length in m: " + lengthMeters + ")";
     }
 
 }

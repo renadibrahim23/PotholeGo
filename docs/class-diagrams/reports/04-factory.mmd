@@ -1,0 +1,94 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Creating the right report type
+    direction TB
+    class ReportController {
+        -validate(request) void
+        -buildReport(summary, fields, photo) Report
+    }
+    class Subtype {
+        <<enumeration>>
+        POTHOLE
+        STREETLIGHT
+        SIDEWALK
+        ACCESSIBILITY
+    }
+    class ReportCreator {
+        <<interface>>
+        +forType(type) ReportCreator$
+        +fields() Map
+        +create(data, fields) Report
+    }
+    class Data {
+        <<record>>
+        +int id
+        +String title
+        +String description
+        +double lat
+        +double lng
+        +String photoUrl
+        +LocalDate createdAt
+        +ReportStatus status
+        +IssueCategory category
+        +District district
+        +Resident reporter
+        +ReportState state
+    }
+    %% Data is the nested record Report.Data. Subtype belongs to ReportRepository.
+    class PotholeReportCreator {
+        +fields() Map
+        +create(data, fields) Report
+    }
+    class SidewalkReportCreator {
+        +fields() Map
+        +create(data, fields) Report
+    }
+    class StreetlightReportCreator {
+        +fields() Map
+        +create(data, fields) Report
+    }
+    class AccessibilityReportCreator {
+        +fields() Map
+        +create(data, fields) Report
+    }
+    class Report {
+        <<abstract>>
+    }
+    class PotholeReport
+    class SidewalkReport
+    class StreetlightReport
+    class AccessibilityReport
+    ReportController ..> ReportCreator : selects
+    ReportController ..> Data : assembles
+    ReportCreator ..> Subtype : selects by
+    ReportCreator ..> Data : accepts
+    ReportCreator <|.. PotholeReportCreator
+    ReportCreator <|.. SidewalkReportCreator
+    ReportCreator <|.. StreetlightReportCreator
+    ReportCreator <|.. AccessibilityReportCreator
+    PotholeReportCreator ..> PotholeReport : creates
+    SidewalkReportCreator ..> SidewalkReport : creates
+    StreetlightReportCreator ..> StreetlightReport : creates
+    AccessibilityReportCreator ..> AccessibilityReport : creates
+    PotholeReport --|> Report
+    SidewalkReport --|> Report
+    StreetlightReport --|> Report
+    AccessibilityReport --|> Report
+    style ReportCreator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

@@ -4,6 +4,8 @@ import com.community.model.lookup.District;
 import com.community.model.lookup.IssueCategory;
 import com.community.model.lookup.ReportStatus;
 import com.community.model.report.Report;
+import com.community.model.user.Resident;
+import com.community.state.Report.ReportState;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -67,13 +69,16 @@ public abstract class ReportDecorator extends Report{
         return report.getDuplicates();
     }
 
-    public void addDuplicate(Report report){
-        report.addDuplicate(report);
-    }
-
-
-
-
-
-
+    @Override
+    public void addDuplicate(Report duplicate) { report.addDuplicate(duplicate); }
+    @Override
+    public Report unwrap() { return report.unwrap(); }
+    @Override
+    public ReportStatus getStatus() { return report.getStatus(); }
+    @Override
+    public Resident getReporter() { return report.getReporter(); }
+    @Override
+    public ReportState getState() { return report.getState(); }
+    @Override
+    public void setState(ReportState state) { report.setState(state); }
 }

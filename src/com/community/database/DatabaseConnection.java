@@ -9,7 +9,15 @@ public class DatabaseConnection {
     private Connection connection;
 
     private DatabaseConnection() {
+        try {
+            connection = openConnection();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to connect to database", e);
+        }
+    }
 
+    // Callers running independent transactions own and close this connection.
+    public static Connection openConnection() throws SQLException {
         // environment variables first, then the .env file
         String username = EnvConfig.get("DATABASE_USERNAME");
         String password = EnvConfig.get("DATABASE_PASSWORD");
@@ -21,17 +29,7 @@ public class DatabaseConnection {
                             + "and DATABASE_URL."
             );
         }
-        try {
-
-
-            connection = DriverManager.getConnection(url, username, password);
-        }
-        catch (SQLException e) {
-            throw new RuntimeException("Failed to connect to database",e);
-        }
-
-
-
+        return DriverManager.getConnection(url, username, password);
     }
 
     public static synchronized DatabaseConnection getInstance(){

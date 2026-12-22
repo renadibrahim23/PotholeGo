@@ -41,6 +41,58 @@ Start both, in this order, and keep both running while you test.
 
 **After code changes:** restart the backend for Java changes. React changes reload in the browser by themselves.
 
+Use **Theme** in the top bar to switch between light and dark mode. The first visit follows your device setting. The browser remembers your choice.
+
+## Reports
+
+Residents can submit a report in **My Panel → My reports → + New report**. Select a report to check its status or edit or delete it while it is pending.
+
+Choose a district and enter a street or landmark. Press **Enter** or **Search map**, then select a match to fill the address and place the pin. You can also use **Pick location on map** and tap a point, or type coordinates below the map.
+
+The map uses [OpenStreetMap](https://www.openstreetmap.org/copyright). **Search map** sends the address and district center to the Java backend. It asks [Photon](https://github.com/komoot/photon#demo-server) for matches when it has no recent result. The public Photon server is for occasional searches. To use your own server, set `PHOTON_URL` in the project root's `.env` to its search endpoint ending in `/api/` and restart the backend.
+
+**Upload photo** accepts one JPEG, PNG or WebP up to 10 MB. The browser resizes it to a JPEG up to 1280 pixels on the longest side and 1 MB. Both the photo and map pin are optional.
+
+In **Admin Panel → Reports**, filter by status and open a report to assign volunteers, update its status or link duplicates.
+
+Choose **Possible duplicates** in the filter to see flagged reports. Open either report and select **Confirm duplicate** if they describe the same issue. The earlier report becomes the original. You can undo the link from either report under **Duplicate reports**.
+
+The dashboard compares pending, assigned and in-progress reports of the same issue type. Two map pins must be within 50 meters. If either pin is missing, the reports must share a district and a matching address. For potholes without two addresses to compare, a shared road name in that district also prompts review. Blank locations alone never match. Only confirmed links affect the report count score. Unlinking makes a matching pair eligible for review again.
+
+### How the address search proxy works
+
+Residents can search with `GET /api/reports/locations?q=City+Stars&lat=30.056&lon=31.34`. The response contains up to five addresses with latitude and longitude.
+
+`ReportController` calls the `LocationSearch` interface. Both `LocationSearchProxy` and `PhotonLocationSearch` implement it. The proxy reuses successful results, including empty lists, for 10 minutes. It calls `PhotonLocationSearch` for new or expired searches. Failed requests can be retried immediately.
+
+The cache key combines the search text and map center. Capitalization and extra spaces make no difference. The backend shares up to 100 entries across residents, evicts the least recently used entry when full and clears the cache on restart.
+
+On Windows, the Photon client uses the Windows trusted root certificates when available. An explicit Java `javax.net.ssl.trustStore` takes precedence. Other platforms use Java's default certificate settings.
+
+Run `./mvnw test` and `node --test frontend/test/places.test.js` from the project root to test the search without contacting Photon.
+
+### Report API
+
+Sign in as a resident. Use `GET /api/reports/options` for district IDs and available types.
+For example, submit this JSON to `POST /api/reports` with a valid district ID.
+
+```json
+{
+  "type": "POTHOLE",
+  "details": { "title": "Pothole by the school", "districtId": 1, "severity": 3 },
+  "fields": { "road_name": "Main Street", "estimated_depth_cm": 12 },
+  "decorators": ["NEAR_SCHOOL"]
+}
+```
+
+- Residents list their reports at `GET /api/reports/me`. Use `GET`, `PUT` or `DELETE` on `/api/reports/{id}`. Residents can edit or delete only their own pending reports.
+- Send `details.latitude` and `details.longitude` together. The `photoUrl` field accepts a JPEG data URL or an existing HTTP(S) photo link. Only the report details endpoint returns the photo.
+- In **Admin Panel → Volunteers → Report assignments**, choose a report and a registered volunteer, then click **Assign volunteer**. Repeat to add more people. Volunteers see their own assignments under **Volunteer → My assigned reports**.
+- Admins can use `GET /api/admin/reports` and `GET /api/admin/volunteers` to find IDs. Send `{"volunteerId": 2}` to `PATCH /api/admin/reports/{id}/assign` or `/unassign`. The first volunteer moves a pending report to Assigned. Removing the last volunteer returns it to Pending. The team is fixed once work starts.
+- Volunteers list their assignments at `GET /api/volunteers/me/reports`. Admins change the report status using `PATCH /api/admin/reports/{id}/{action}` with `start`, `resolve`, `reopen` or `reject`. The reporter receives a notification after each status change.
+- Admin list and detail responses include `possibleDuplicates` with the matching report ID, reason and distance in meters for map pins. The dashboard recalculates matches when it loads. Admins can manually link a duplicate using `POST /api/admin/reports/{id}/duplicates` with `{"duplicateId": 2}`. Include `"confirmMatch": true` to recheck a suggested pair during confirmation. Use `DELETE /api/admin/reports/{id}/duplicates/2` to unlink it.
+- Run `./mvnw test` for the report tests. They use a temporary local PostgreSQL database and simulated notifications.
+
 ## Accounts
 
 On startup, `UserRepository`, `DonationRepository`, and `DistrictRepository` ensure the standard roles, donation types, and three Cairo districts exist. On first start against a database with no admin or campaigns, `UserRepository` and `CampaignRepository` add the demo admin and three demo campaigns.

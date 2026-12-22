@@ -1,0 +1,108 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Requests and responses
+    direction TB
+    %% The nested records belong to ReportController, except Details and DuplicateMatch in ReportRepository.
+    class ReportRequest {
+        <<record>>
+        +Subtype type
+        +Details details
+        +Map fields
+        +List~Tag~ decorators
+        +String photoUrl
+    }
+    class Summary {
+        <<record>>
+        +int id
+        +Subtype type
+        +Details details
+        +String status
+        +int reporterId
+        +OffsetDateTime createdAt
+        +OffsetDateTime updatedAt
+    }
+    class AdminReport {
+        <<record>>
+        +Summary report
+        +List~Integer~ assignedVolunteerIds
+        +List~DuplicateMatch~ possibleDuplicates
+    }
+    class ReportView {
+        <<record>>
+        +Summary report
+        +Map fields
+        +List~String~ decorators
+        +String photoUrl
+        +int urgencyScore
+        +List~Integer~ duplicateIds
+        +List~Integer~ assignedVolunteerIds
+        +List~Integer~ originalIds
+        +List~DuplicateMatch~ possibleDuplicates
+    }
+    class VolunteerReport {
+        <<record>>
+        +int id
+        +Subtype type
+        +Details details
+        +String status
+    }
+    class Details {
+        <<record>>
+        +String title
+        +String description
+        +int districtId
+        +String address
+        +BigDecimal latitude
+        +BigDecimal longitude
+        +int severity
+    }
+    class Subtype {
+        <<enumeration>>
+        POTHOLE
+        SIDEWALK
+        STREETLIGHT
+        ACCESSIBILITY
+    }
+    class DuplicateMatch {
+        <<record>>
+        +int id
+        +String reason
+        +Integer distanceMeters
+    }
+    class Tag {
+        <<enumeration>>
+        NEAR_SCHOOL
+        NEAR_HOSPITAL
+        ACCESSIBILITY_HAZARD
+        PHOTO_EVIDENCE
+    }
+    AdminReport --> Summary
+    ReportView --> Summary
+    AdminReport --> "0..*" DuplicateMatch
+    ReportView --> "0..*" DuplicateMatch
+    Summary --> Details
+    VolunteerReport --> Details
+    ReportRequest --> Details
+    Summary --> Subtype
+    ReportRequest --> Subtype
+    VolunteerReport --> Subtype
+    ReportRequest --> "0..*" Tag
+    style ReportRequest fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style Summary fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

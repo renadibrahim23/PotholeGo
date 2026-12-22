@@ -1,0 +1,73 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Finding and confirming duplicates
+    direction TB
+    class ReportController {
+        -int DUPLICATE_RADIUS_METERS$
+        -matchesFor(reports, id) List~DuplicateMatch~$
+        +linkDuplicate(id, request, session) void
+        +unlinkDuplicate(id, duplicateId, session) void
+    }
+    class DuplicateRequest {
+        <<record>>
+        +int duplicateId
+        +Boolean confirmMatch
+    }
+    class ReportRepository {
+        +possibleDuplicates(reportId, radiusMeters) Map
+        -distanceMeters(lat1, lon1, lat2, lon2) double$
+        +addDuplicate(originalId, duplicateId) boolean
+        +removeDuplicate(originalId, duplicateId) boolean
+        +getDuplicates(originalId) List~ReportRow~
+        +originalIds(duplicateId) List~Integer~
+    }
+    class DuplicateMatch {
+        <<record>>
+        +int id
+        +String reason
+        +Integer distanceMeters
+    }
+    class AdminReport {
+        <<record>>
+        +List~DuplicateMatch~ possibleDuplicates
+    }
+    class ReportView {
+        <<record>>
+        +List~Integer~ duplicateIds
+        +List~Integer~ originalIds
+        +List~DuplicateMatch~ possibleDuplicates
+    }
+    class report_duplicates {
+        <<table>>
+        report_id
+        duplicate_report_id
+    }
+    class ReportCountStrategy {
+        +calculate(report, duplicateCount) int
+    }
+    DuplicateRequest <.. ReportController : reads
+    ReportController ..> ReportRepository : checks and links
+    ReportController ..> ReportCountStrategy : confirmed count only
+    ReportRepository ..> report_duplicates : persists links
+    ReportRepository ..> DuplicateMatch : suggests
+    AdminReport --> "0..*" DuplicateMatch
+    ReportView --> "0..*" DuplicateMatch
+    style DuplicateMatch fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style DuplicateRequest fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

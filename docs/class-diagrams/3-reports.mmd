@@ -1,0 +1,68 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Report management
+    direction TB
+    class ReportController {
+        <<RestController>>
+        +options(session) Map
+        +create(request, session) Summary
+        +mine(session) List~Summary~
+        +get(id, strategy, session) ReportView
+        +update(id, request, session) Summary
+        +delete(id, session) void
+        +all(session) List~AdminReport~
+        +assignedToMe(session) List~VolunteerReport~
+        +changeTeam(id, action, request, session) AdminReport
+        +changeStatus(id, action, session) Summary
+        +linkDuplicate(id, request, session) void
+        +unlinkDuplicate(id, duplicateId, session) void
+        +locations(q, lat, lon, session) List~Place~
+    }
+    class AuthController
+    class UserRepository
+    class DistrictRepository
+    class NotificationSender
+    class ReportRepository
+    class ReportCreator {
+        <<interface>>
+    }
+    class Report
+    class LocationSearch {
+        <<interface>>
+    }
+    class ReportPublisher
+    class Connections {
+        <<interface>>
+        +open() Connection
+    }
+    class DatabaseConnection
+    AuthController <.. ReportController : checks access
+    UserRepository <-- ReportController : users
+    DistrictRepository <-- ReportController : districts
+    NotificationSender <-- ReportController : notifications
+    LocationSearch <-- ReportController : locationSearch
+    ReportController --> Connections
+    Connections ..> DatabaseConnection : openConnection
+    ReportController ..> ReportRepository : creates
+    ReportController ..> ReportCreator : selects
+    ReportCreator ..> Report : builds
+    ReportController ..> ReportPublisher : publishes changes
+    style ReportController fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style ReportRepository fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
