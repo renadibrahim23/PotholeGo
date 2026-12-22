@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { Receipt } from '../components.jsx'
+import ReportTeam from './ReportTeam.jsx'
 
 const STATUS_LABEL = { OPEN: 'Open', FULL: 'Full', COMPLETED: 'Completed', CANCELLED: 'Cancelled' }
 
@@ -122,6 +123,8 @@ export default function VolunteerAdmin() {
         </div>
       )}
 
+      <ReportAssignments volunteers={volunteers} />
+
       <div className="section-head">
         <h2>Volunteer action history</h2>
         <button onClick={undo} disabled={!history.some((a) => !a.undone && !a.undoFailed)}>↶ Undo last action</button>
@@ -241,6 +244,45 @@ export default function VolunteerAdmin() {
         />
       )}
       <Receipt text={certificate} onClose={() => setCertificate('')} />
+    </>
+  )
+}
+
+function ReportAssignments({ volunteers }) {
+  const [reports, setReports] = useState(null)
+  const [reportId, setReportId] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.adminReports().then(setReports).catch((e) => setError(e.message))
+  }, [])
+
+  const open = reports?.filter((r) => r.status === 'Pending' || r.status === 'Assigned') ?? []
+  const report = open.find((r) => r.id === Number(reportId))
+  const update = (updated) => setReports((rows) => rows.map((r) => r.id === updated.id ? updated : r))
+
+  return (
+    <>
+      <h2>Report assignments</h2>
+      {error && <div className="error" role="alert">{error}</div>}
+      {!reports ? (!error && <p className="muted">Loading reports…</p>) : !open.length ? (
+        <p className="muted">No pending or assigned reports.</p>
+      ) : (
+        <div className="panel-form">
+          <label>Report
+            <select value={reportId} onChange={(e) => setReportId(e.target.value)}>
+              <option value="">Choose a report</option>
+              {open.map((r) => <option key={r.id} value={r.id}>#{r.id} · {r.details.title} · {r.status}</option>)}
+            </select>
+          </label>
+          {report && (
+            <>
+              <p className="muted">{report.details.address || `District #${report.details.districtId}`} · Severity {report.details.severity}/5</p>
+              <ReportTeam key={report.id} report={report} volunteers={volunteers} onChange={update} />
+            </>
+          )}
+        </div>
+      )}
     </>
   )
 }

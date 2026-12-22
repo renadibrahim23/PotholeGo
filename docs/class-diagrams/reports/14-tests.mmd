@@ -1,0 +1,68 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% How the module is tested
+    direction LR
+    class ReportControllerTest {
+        <<JUnit>>
+        ~startDatabase() void$
+        ~setup() void
+        -call(request, user, expected) JsonNode
+    }
+    class ReportRepositoryTest {
+        <<JUnit>>
+        ~startPostgres() void$
+        ~prepareDatabase() void
+    }
+    class LocationSearchProxyTest {
+        <<JUnit>>
+    }
+    class PhotonLocationSearchTest {
+        <<JUnit>>
+    }
+    class PlacesTest["places.test.js"] {
+        <<Node>>
+    }
+    class ReportController
+    class ReportRepository
+    class LocationSearchProxy
+    class PhotonLocationSearch
+    class EmbeddedPostgres
+    class MockMvc
+    class HttpServer
+    class places {
+        <<module>>
+        searchPlaces(query, district, signal)
+    }
+    class LocationSearch {
+        <<interface>>
+    }
+    ReportControllerTest ..> MockMvc : performs requests
+    MockMvc ..> ReportController : dispatches
+    ReportControllerTest ..> EmbeddedPostgres
+    ReportRepositoryTest ..> EmbeddedPostgres
+    ReportRepositoryTest ..> ReportRepository
+    ReportControllerTest ..> LocationSearch : mocks
+    LocationSearchProxyTest ..> LocationSearchProxy
+    PhotonLocationSearchTest ..> LocationSearchProxy
+    PhotonLocationSearchTest ..> HttpServer : simulates Photon
+    PhotonLocationSearchTest ..> PhotonLocationSearch
+    PlacesTest ..> places : mocks fetch
+    style ReportControllerTest fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style LocationSearchProxyTest fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

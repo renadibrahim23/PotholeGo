@@ -1,0 +1,84 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Assigning individual volunteers
+    direction TB
+    class AssignRequest {
+        <<record>>
+        +int volunteerId
+    }
+    class ReportController {
+        +changeTeam(id, action, request, session) AdminReport
+        +assignedToMe(session) List~VolunteerReport~
+        -team(reports, id) List~Integer~$
+        -transition(reports, row, action) Report
+    }
+    class AuthController {
+        +requireAdmin(session, users) User$
+        +requireUser(session, users) User$
+    }
+    class UserRepository {
+        +findById(id) Optional~User~
+    }
+    class ReportRepository {
+        +assignedVolunteers(reportId) Map
+        +assignVolunteer(reportId, volunteerId) boolean
+        +unassignVolunteer(reportId, volunteerId) boolean
+        +findByVolunteerId(volunteerId) List~ReportRow~
+        +updateVolunteerStatus(reportId, status) void
+    }
+    class AdminReport {
+        <<record>>
+        +Summary report
+        +List~Integer~ assignedVolunteerIds
+        +List~DuplicateMatch~ possibleDuplicates
+    }
+    class VolunteerReport {
+        <<record>>
+        +int id
+        +Subtype type
+        +Details details
+        +String status
+    }
+    class report_volunteers {
+        <<table>>
+        report_id
+        volunteer_id
+        assigned_at
+        status
+    }
+    class volunteers {
+        <<table>>
+        user_id
+    }
+    class reports {
+        <<table>>
+        id
+    }
+    AssignRequest <.. ReportController : reads
+    AuthController <.. ReportController : authorizes
+    UserRepository <-- ReportController : looks up user
+    ReportController ..> ReportRepository : changes team
+    ReportController ..> AdminReport : returns team
+    ReportController ..> VolunteerReport : lists assigned work
+    ReportRepository ..> report_volunteers : reads and writes
+    report_volunteers "0..*" -- "1" reports
+    report_volunteers "0..*" -- "1" volunteers
+    style ReportController fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style AssignRequest fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

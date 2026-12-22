@@ -8,6 +8,7 @@ export default function Volunteer() {
   const [volunteer, setVolunteer] = useState(undefined) // undefined = loading, null = not a volunteer
   const [skills, setSkills] = useState([])
   const [tasks, setTasks] = useState([])
+  const [reports, setReports] = useState([])
   const [hours, setHours] = useState([])
   const [certificate, setCertificate] = useState('')
   const [error, setError] = useState('')
@@ -18,6 +19,7 @@ export default function Volunteer() {
         setVolunteer(v)
         setSkills(s)
         if (v) {
+          api.myAssignedReports().then(setReports).catch((e) => setError(e.message))
           return Promise.all([api.myVolunteerTasks(), api.myVolunteerHours()])
             .then(([t, h]) => { setTasks(t); setHours(h) })
         }
@@ -79,6 +81,30 @@ export default function Volunteer() {
           </select>
         )}
       </div>
+
+      <h2>My assigned reports</h2>
+      {reports.length === 0 ? (
+        <p className="muted">No reports assigned to you yet.</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Report</th><th>Location</th><th>Severity</th><th>Status</th></tr></thead>
+            <tbody>
+              {reports.map(({ id, details, status }) => (
+                <tr key={id}>
+                  <td>#{id} {details.title}<div className="muted">{details.description}</div></td>
+                  <td>
+                    {details.address || `District #${details.districtId}`}
+                    {details.latitude != null && <div className="muted">{details.latitude}, {details.longitude}</div>}
+                  </td>
+                  <td>{details.severity} / 5</td>
+                  <td><span className="badge">{status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2>My tasks</h2>
       {tasks.length === 0 ? (

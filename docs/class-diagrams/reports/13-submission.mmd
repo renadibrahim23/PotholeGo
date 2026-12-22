@@ -1,0 +1,93 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Submitting a report with a photo and pin
+    direction TB
+    class ReportDialog {
+        <<React>>
+        save(body)
+    }
+    class ReportForm {
+        <<React>>
+        districtId
+        photo
+        choosePhoto(event)
+        submit(event)
+    }
+    class ReportLocation {
+        <<React>>
+        point
+        choosePlace(place)
+    }
+    class ReportPhoto {
+        <<React>>
+        photo
+    }
+    class preparePhoto {
+        <<function>>
+        preparePhoto(file)
+    }
+    class AddressSearch {
+        <<React>>
+        address
+        places
+        search()
+        choose(place)
+    }
+    class ReportMap {
+        <<React>>
+        district
+        point
+        onPick
+    }
+    class places {
+        <<module>>
+        districtCenter(district)
+        searchPlaces(query, district, signal)
+    }
+    class Leaflet {
+        <<library>>
+        map(container, options)
+        tileLayer(url, options)
+    }
+    class api {
+        <<module>>
+        createReport(body)
+        updateReport(id, body)
+    }
+    class ReportController {
+        <<Java>>
+        +locations(q, lat, lon, session) List~Place~
+        +create(request, session) Summary
+        +update(id, request, session) Summary
+    }
+    ReportDialog --> ReportForm : passes onSave
+    ReportDialog ..> api : saves
+    ReportForm --> ReportLocation
+    ReportForm ..> preparePhoto : resizes upload
+    ReportForm --> ReportPhoto : preview
+    ReportLocation --> AddressSearch : passes onSelect
+    ReportLocation --> ReportMap : passes onPick
+    AddressSearch ..> places : searches
+    ReportMap ..> places : centers
+    ReportMap ..> Leaflet : OpenStreetMap tiles
+    places ..> ReportController : GET locations
+    api ..> ReportController : POST or PUT
+    style ReportForm fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style ReportLocation fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

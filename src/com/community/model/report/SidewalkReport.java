@@ -1,13 +1,27 @@
 package com.community.model.report;
-//incomplete
+
+import com.community.state.Report.PendingState;
+
 public class SidewalkReport extends Report{
-    @Override
-    public int getUrgencyScore() {
-        return 0;
+
+    private double lengthMeters;
+
+    public SidewalkReport(Data data, double lengthMeters) {
+        super(data);
+        this.lengthMeters = lengthMeters;
     }
 
-    @Override
-    public String getDescription() {
-        return "";
+    public SidewalkReport(double lengthMeters) {
+        this.lengthMeters = lengthMeters;
+        this.reportState=new PendingState();
     }
+    @Override
+    public int getUrgencyScore() {
+        return category.getBaseSeverity()+8;
+    }
+
+    public String getDescription() {
+        return description + " (length in m: " + lengthMeters + ")";
+    }
+
 }

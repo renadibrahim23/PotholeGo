@@ -1,0 +1,73 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Allowed status changes
+    direction TB
+    class ReportController {
+        +changeTeam(id, action, request, session) AdminReport
+        +changeStatus(id, action, session) Summary
+        -transition(reports, row, action) Report
+    }
+    class Report {
+        <<abstract>>
+        #ReportState reportState
+        #ReportStatus status
+        +getState() ReportState
+        +setState(state) void
+        +changeStatus(status) void
+    }
+    class ReportState {
+        <<interface>>
+        +assign(report) void
+        +unassign(report) void
+        +startWork(report) void
+        +resolve(report) void
+        +reject(report) void
+        +reopen(report) void
+    }
+    class PendingState {
+        +assign(report) void
+        +reject(report) void
+    }
+    class AssignedState {
+        +unassign(report) void
+        +startWork(report) void
+    }
+    class InProgressState {
+        +resolve(report) void
+    }
+    class ResolvedState {
+        +reopen(report) void
+    }
+    class RejectedState
+    class ReportRepository {
+        +updateStatus(id, expectedStatusId, newStatusId) boolean
+        +updateVolunteerStatus(reportId, status) void
+    }
+    %% PendingState.resolve and reopen explicitly reject the action.
+    ReportController ..> Report : changes status
+    ReportController ..> ReportRepository : saves
+    Report --> "1" ReportState : current state
+    ReportState <|.. PendingState
+    ReportState <|.. AssignedState
+    ReportState <|.. InProgressState
+    ReportState <|.. ResolvedState
+    ReportState <|.. RejectedState
+    style ReportState fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style Report fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

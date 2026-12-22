@@ -1,0 +1,95 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Resident, admin and volunteer dashboards
+    direction TB
+    %% React functions and modules. Arrows indicate rendering or a call, not Java inheritance.
+    class App {
+        <<React>>
+        dark
+        toggleTheme()
+    }
+    class UserPanel
+    class AdminPanel
+    class Volunteer
+    class VolunteerAdmin
+    class ReportAssignments
+    class Reports {
+        <<React>>
+        admin
+        rows
+        load()
+        open(id)
+    }
+    class ReportDialog {
+        <<React>>
+        save(body)
+        remove()
+        changeStatus(action)
+        changeDuplicate(originalId, duplicateId, action)
+    }
+    class ReportForm
+    class Status
+    class ReportDetails
+    class ReportTeam {
+        <<React>>
+        change(id, adding)
+    }
+    class DuplicateLinks
+    class ConfirmedDuplicates
+    class api {
+        <<module>>
+        myReports()
+        adminReports()
+        reportOptions()
+        report(id)
+        changeReportStatus(id, action)
+        linkDuplicate(id, duplicateId, confirmMatch)
+        unlinkDuplicate(id, duplicateId)
+        myAssignedReports()
+        assignReport(id, volunteerId)
+        unassignReport(id, volunteerId)
+    }
+    class localStorage {
+        <<browser>>
+    }
+    App --> UserPanel
+    App --> AdminPanel
+    App --> Volunteer
+    App ..> localStorage : saves theme
+    UserPanel --> Reports : resident
+    AdminPanel --> Reports : admin
+    AdminPanel --> VolunteerAdmin
+    VolunteerAdmin --> ReportAssignments
+    ReportAssignments --> ReportTeam
+    Reports --> Status
+    Reports --> ReportDialog
+    ReportDialog --> ReportForm
+    ReportDialog --> ReportDetails
+    ReportDialog --> DuplicateLinks
+    DuplicateLinks --> ConfirmedDuplicates
+    ReportDialog --> ReportTeam
+    Reports ..> api : loads lists
+    ReportAssignments ..> api
+    ReportDialog ..> api : updates
+    ReportTeam ..> api : edits team
+    Volunteer ..> api : loads assignments
+    style Reports fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style ReportDialog fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style ReportTeam fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

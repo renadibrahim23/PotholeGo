@@ -69,6 +69,23 @@ export const api = {
   users: () => request('GET', '/api/admin/users'),
   changeRole: (id, role) => request('PUT', `/api/admin/users/${id}/role`, { role }),
 
+  // ReportController
+  reportOptions: () => request('GET', '/api/reports/options'),
+  myReports: () => request('GET', '/api/reports/me'),
+  adminReports: () => request('GET', '/api/admin/reports'),
+  report: (id) => request('GET', `/api/reports/${id}`),
+  createReport: (body) => request('POST', '/api/reports', body),
+  updateReport: (id, body) => request('PUT', `/api/reports/${id}`, body),
+  deleteReport: (id) => request('DELETE', `/api/reports/${id}`),
+  changeReportStatus: (id, action) => request('PATCH', `/api/admin/reports/${id}/${action}`),
+  assignReport: (id, volunteerId) =>
+      request('PATCH', `/api/admin/reports/${id}/assign`, { volunteerId }),
+  unassignReport: (id, volunteerId) =>
+      request('PATCH', `/api/admin/reports/${id}/unassign`, { volunteerId }),
+  linkDuplicate: (id, duplicateId, confirmMatch = false) =>
+      request('POST', `/api/admin/reports/${id}/duplicates`, { duplicateId, confirmMatch }),
+  unlinkDuplicate: (id, duplicateId) => request('DELETE', `/api/admin/reports/${id}/duplicates/${duplicateId}`),
+
   // VolunteerController: my volunteer profile
   volunteerSkills: () => request('GET', '/api/volunteers/skills'),
   myVolunteer: () => request('GET', '/api/volunteers/me'), // null if not a volunteer yet
@@ -77,6 +94,7 @@ export const api = {
   addMySkill: (skillId) => request('POST', `/api/volunteers/me/skills/${skillId}`),
   removeMySkill: (skillId) => request('DELETE', `/api/volunteers/me/skills/${skillId}`),
   myVolunteerTasks: () => request('GET', '/api/volunteers/me/tasks'),
+  myAssignedReports: () => request('GET', '/api/volunteers/me/reports'),
   myVolunteerHours: () => request('GET', '/api/volunteers/me/hours'),
   myVolunteerCertificate: () => request('GET', '/api/volunteers/me/certificate'),
 

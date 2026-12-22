@@ -1,0 +1,92 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Reports and issue types
+    direction TB
+    class Report {
+        <<abstract>>
+        #int id
+        #String title
+        #String description
+        #double lat
+        #double lng
+        #String photoUrl
+        #LocalDate createdAt
+        #List~Report~ duplicates
+        +getUrgencyScore() int*
+        +getDescription() String*
+        +changeStatus(status) void
+        +getState() ReportState
+        +setState(state) void
+        +addDuplicate(report) void
+        +unwrap() Report
+    }
+    class Resident
+    class User {
+        <<abstract>>
+    }
+    class District {
+        -int id
+        -String name
+    }
+    class IssueCategory {
+        -int id
+        -String name
+        -int baseSeverity
+        +getBaseSeverity() int
+    }
+    class ReportStatus {
+        -int id
+        -String name
+    }
+    class ReportState {
+        <<interface>>
+    }
+    class PotholeReport {
+        -double depthCm
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class SidewalkReport {
+        -double lengthMeters
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class StreetlightReport {
+        -String poleNumber
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    class AccessibilityReport {
+        -String facilityName
+        +getUrgencyScore() int
+        +getDescription() String
+    }
+    PotholeReport --|> Report
+    SidewalkReport --|> Report
+    StreetlightReport --|> Report
+    AccessibilityReport --|> Report
+    Report "*" --> "1" Resident : reporter
+    Resident --|> User
+    Report "*" --> "1" District : district
+    Report "*" --> "1" IssueCategory : category
+    Report "*" --> "1" ReportStatus : status
+    Report --> "1" ReportState : reportState
+    %% Each report may reference other reports through its duplicates collection.
+    style Report fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

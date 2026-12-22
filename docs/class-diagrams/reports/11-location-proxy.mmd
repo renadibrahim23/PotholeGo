@@ -1,0 +1,75 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeCSS: "text, tspan, .label, .nodeLabel, .edgeLabel, .label span { font-family: Arial, sans-serif !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+    edgeLabelBackground: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    %% Finding an address with Photon
+    direction TB
+    class ReportController {
+        -LocationSearch locationSearch
+        +locations(q, lat, lon, session) List~Place~
+    }
+    class LocationSearch {
+        <<interface>>
+        +search(query, centerLat, centerLon) List~Place~
+    }
+    class LocationSearchProxy {
+        -LocationSearch realSearch
+        -Clock clock
+        -LinkedHashMap cache
+        -int MAX_SEARCHES$
+        -Duration LIFETIME$
+        +search(query, centerLat, centerLon) List~Place~
+    }
+    class PhotonLocationSearch {
+        -HttpClient client
+        -String endpoint
+        +search(query, centerLat, centerLon) List~Place~
+        -places(features) List~Place~$
+    }
+    class Key {
+        <<record>>
+        +String query
+        +double centerLat
+        +double centerLon
+    }
+    class Entry {
+        ~List~Place~ places
+        ~Instant expiresAt
+    }
+    class Place {
+        <<record>>
+        +String address
+        +double latitude
+        +double longitude
+    }
+    class HttpClient {
+        <<JDK>>
+        +send(request, handler) HttpResponse
+    }
+    %% The production delegate is PhotonLocationSearch. Key and Entry belong to LocationSearchProxy.
+    ReportController --> LocationSearch : calls
+    LocationSearch <|.. LocationSearchProxy
+    LocationSearch <|.. PhotonLocationSearch
+    LocationSearchProxy --> "1" LocationSearch : realSearch
+    LocationSearchProxy *-- Key : indexes by
+    LocationSearchProxy *-- Entry : caches up to 100
+    Entry --> Place : up to 5 results
+    PhotonLocationSearch ..> Place : maps GeoJSON
+    PhotonLocationSearch --> HttpClient : calls Photon
+    style LocationSearchProxy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style LocationSearch fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
