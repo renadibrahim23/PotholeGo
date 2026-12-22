@@ -5,9 +5,11 @@ import EventAttendance from './EventAttendance.jsx'
 import BeneficiaryManagement from './BeneficiaryManagement.jsx'
 import VolunteerAdmin from './VolunteerAdmin.jsx'
 import PaymentsAdmin from './PaymentsAdmin.jsx'
+import Reports from './Reports.jsx'
 
 const adminSections = [
   { id: 'overview', label: 'Overview' },
+  { id: 'reports', label: 'Reports' },
   { id: 'campaigns', label: 'Campaigns' },
   { id: 'events', label: 'Events' },
   { id: 'donations', label: 'Donations' },
@@ -88,6 +90,8 @@ export default function AdminPanel({ user }) {
                   )}
                 </>
             )}
+
+            {activeSection === 'reports' && <Reports admin users={users} />}
 
             {activeSection === 'campaigns' && (
                 <>

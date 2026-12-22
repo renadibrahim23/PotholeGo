@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, egp } from '../api.js'
 import { DonationTable, Receipt, Stat } from '../components.jsx'
+import Reports from './Reports.jsx'
 
 export default function UserPanel({ user, onUserChange }) {
   const [dash, setDash] = useState(null)
@@ -15,6 +16,7 @@ export default function UserPanel({ user, onUserChange }) {
   return (
     <section>
       <h1>My panel</h1>
+      {user.role === 'Resident' && <Reports />}
       {error && <div className="error">{error}</div>}
       {dash && (
           <>

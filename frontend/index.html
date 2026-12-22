@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pothole Go</title>
+    <script>
+      // Apply the saved theme before the first paint.
+      let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      try {
+        const saved = localStorage.getItem('pothole-go-theme')
+        if (saved === 'light' || saved === 'dark') theme = saved
+      } catch { /* Storage can be unavailable in private browsing. */ }
+      document.documentElement.dataset.theme = theme
+    </script>
   </head>
   <body>
     <div id="root"></div>

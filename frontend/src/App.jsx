@@ -10,6 +10,7 @@ import Volunteer from './pages/Volunteer.jsx'
 import Notifications, { BellIcon } from './pages/Notifications.jsx'
 
 export default function App() {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [page, setPage] = useState('landing')
@@ -31,6 +32,15 @@ export default function App() {
   }, [user, page])
 
   const isAdmin = user?.role === 'Admin'
+
+  const toggleTheme = () => {
+    const next = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    setDark(!dark)
+    try {
+      localStorage.setItem('pothole-go-theme', next)
+    } catch { /* Keep the selected theme for this page. */ }
+  }
 
   const goLogin = (next = 'campaigns') => {
     setAfterLogin(next)
@@ -80,6 +90,10 @@ export default function App() {
               {t.label}
             </button>
           ))}
+          <button type="button" className="tab theme-toggle" aria-pressed={dark} onClick={toggleTheme}
+                  title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+            Theme <span aria-hidden="true" />
+          </button>
           {user && (
             <button
               className={current === 'notifications' ? 'tab bell active' : 'tab bell'}
