@@ -3,7 +3,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.4</version>
 		<relativePath/>
 	</parent>
 	<groupId>com.community</groupId>
@@ -13,6 +13,9 @@
 	<description>Pothole Go - civic non-profit platform (Donation module)</description>
 	<properties>
 		<java.version>17</java.version>
+		<commons-codec.version>1.23.0</commons-codec.version>
+		<jackson-bom.version>3.1.10</jackson-bom.version>
+		<logback.version>1.6.10</logback.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -28,7 +31,6 @@
 		<dependency>
 			<groupId>org.eclipse.angus</groupId>
 			<artifactId>angus-mail</artifactId>
-			<version>2.0.3</version>
 		</dependency>
 		<!--  JDBC driver used by DatabaseConnection  -->
 		<dependency>
@@ -36,10 +38,22 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.zonky.test</groupId>
+			<artifactId>embedded-postgres</artifactId>
+			<version>2.2.3</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 	<build>
 		<!--  The team's code lives in src/com/community, not src/main/java  -->
 		<sourceDirectory>src</sourceDirectory>
+		<testSourceDirectory>test</testSourceDirectory>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
