@@ -42,6 +42,13 @@ export default function AdminPanel({ user }) {
       api.setChannel(channel).then(setNotes).catch((e) => setError(e.message))
   useEffect(() => { load() }, [])
   useEffect(() => { loadNotifications() }, [])
+  // while the Notifications section is open, keep its log current (e.g. to watch the rate-limit proxy)
+  useEffect(() => {
+    if (activeSection !== 'notifications') return
+    loadNotifications()
+    const timer = setInterval(loadNotifications, 5000)
+    return () => clearInterval(timer)
+  }, [activeSection])
 
   const loadEvents = () =>
       api.adminEvents().then(setEvents).catch((e) => setEventsError(e.message))
@@ -328,6 +335,8 @@ function formatEventType(type) {
 
 function EventForm({ event, onClose, onSave }) {
   const [districts, setDistricts] = useState([])
+  const today = new Date()
+  const minEndDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}T00:00`
   const [form, setForm] = useState({
     title: event?.title ?? '',
     description: event?.description ?? '',
@@ -370,7 +379,13 @@ function EventForm({ event, onClose, onSave }) {
           </label>
           <div className="two">
             <label>Starts<input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} required /></label>
-            <label>Ends<input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} required /></label>
+            <label>Ends<input
+              type="datetime-local"
+              min={!event ? minEndDate : undefined}
+              value={form.endsAt}
+              onChange={set('endsAt')}
+              required
+            /></label>
           </div>
           <label>Location<input value={form.location} onChange={set('location')} required /></label>
           <label>District (optional)

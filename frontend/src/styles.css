@@ -159,6 +159,22 @@ button.link:hover { background: none; color: var(--text); }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
 .card h3 { font-size: 1.12rem; line-height: 1.25; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
+.event-date { white-space: nowrap; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.event-registration-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.event-registration-status span { border-radius: var(--r-sm); padding: 3px 8px; font-size: 0.78rem; font-weight: 600; }
+.status-registered, .status-attended { color: var(--ok); background: #e7f2e9; }
+.status-unregistered, .status-unattended { color: var(--muted); background: var(--bg); }
+.beneficiary-needs-section { margin-top: 40px; }
+.beneficiary-needs-grid { align-items: start; }
+.beneficiary-need-card { justify-content: flex-start; gap: 12px; }
+.beneficiary-need-content > p { margin: 0 0 8px; }
+.beneficiary-need-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.beneficiary-need-heading h3 { margin: 0 0 8px; }
+.beneficiary-need-heading .badge { flex-shrink: 0; }
+.beneficiary-need-card .card-foot { margin-top: 0; }
+.beneficiary-need-identified { white-space: nowrap; }
+.need-offer { min-width: 180px; margin: 3px 0; font-size: 0.82rem; }
+.need-offer span { color: var(--muted); }
 .progress { height: 8px; background: #e6e4dd; border-radius: 99px; overflow: hidden; }
 .progress-fill { height: 100%; border-radius: 99px; background: var(--brand); transition: width 0.4s; }
 .progress-fill.done { background: var(--ok); }
@@ -200,6 +216,10 @@ td.actions button + button { margin-left: 6px; }
 .badge.task-open { background: var(--brand-soft); color: var(--brand); }
 .badge.task-full { background: var(--accent); color: var(--navy); }
 .badge.task-cancelled { background: transparent; color: var(--muted); border-color: var(--border); }
+.badge.need-priority-low { background: #e8f3eb; color: #27633f; }
+.badge.need-priority-medium { background: #fff4d6; color: #765300; }
+.badge.need-priority-high { background: #fce8d5; color: #87420c; }
+.badge.need-priority-urgent { background: #fbeaea; color: #a32a2a; }
 tr.undone td { color: var(--muted); text-decoration: line-through; }
 tr.undone td .badge { text-decoration: none; }
 
@@ -455,4 +475,10 @@ label select { display: block; width: 100%; }
     display: block; margin: 0; white-space: pre-wrap;
     font-family: var(--mono); font-size: 11pt; line-height: 1.5; color: #000;
   }
+}
+
+/* bell: a message the outside channel did not send (e.g. refused by the rate-limit proxy) */
+.inbox .delivery-note {
+  display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: var(--r-sm, 6px);
+  font-size: 0.82rem; color: var(--danger); background: #fdf1f0; border: 1px solid #efc4bf;
 }

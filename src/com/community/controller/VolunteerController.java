@@ -48,7 +48,7 @@ public class VolunteerController {
     }
 
     public record TaskRequest(String title, String description, Integer requiredSkillId,
-                              LocalDate taskDate, Integer volunteersNeeded) {
+                              LocalDate taskDate, Integer volunteersNeeded, Integer eventId) {
     }
 
     public record AssignRequest(int volunteerId) {
@@ -240,6 +240,7 @@ public class VolunteerController {
         task.setRequiredSkill(req.requiredSkillId() == null ? null : new Skill(req.requiredSkillId(), null));
         task.setTaskDate(req.taskDate());
         task.setVolunteersNeeded(req.volunteersNeeded() == null ? 1 : req.volunteersNeeded());
+        task.setEventId(req.eventId());
     }
 
     // errors handling

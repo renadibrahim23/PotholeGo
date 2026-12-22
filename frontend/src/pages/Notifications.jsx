@@ -28,6 +28,7 @@ export default function Notifications({ onRead }) {
           {items.map((n) => (
             <li key={n.id} className={n.read ? '' : 'unread'}>
               <div>{n.message}</div>
+              {n.deliveryNote && <div className="delivery-note">{n.deliveryNote}</div>}
               <div className="muted">{new Date(n.createdAt).toLocaleString()}</div>
             </li>
           ))}

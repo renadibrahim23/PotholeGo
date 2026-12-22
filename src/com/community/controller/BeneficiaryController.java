@@ -21,6 +21,7 @@ import com.community.model.beneficiary.BeneficiaryType;
 import com.community.model.beneficiary.CommunityProgram;
 import com.community.model.beneficiary.Distribution;
 import com.community.model.beneficiary.ImpactAssessment;
+import com.community.model.beneficiary.NeedOffer;
 import com.community.model.beneficiary.ProgramEnrollment;
 import com.community.model.beneficiary.ResourceService;
 import com.community.model.lookup.Role;
@@ -52,7 +53,8 @@ public class BeneficiaryController {
             List<ProgramEnrollment> enrollments,
             List<ResourceService> resourcesServices,
             List<Distribution> distributions,
-            List<ImpactAssessment> impactAssessments) {
+            List<ImpactAssessment> impactAssessments,
+            List<NeedOffer> needOffers) {
     }
 
     public record BeneficiaryRequest(
@@ -99,7 +101,8 @@ public class BeneficiaryController {
                 beneficiaries.findEnrollments(),
                 beneficiaries.findResourcesServices(),
                 beneficiaries.findDistributions(),
-                beneficiaries.findImpactAssessments());
+                beneficiaries.findImpactAssessments(),
+                beneficiaries.findNeedOffers());
     }
 
     @PostMapping

@@ -1,5 +1,7 @@
 package com.community.controller;
 
+import java.util.Optional;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -99,12 +101,16 @@ public class AuthController {
     // ---- used by the other controllers ----
 
     public static User requireUser(HttpSession session, UserRepository users) {
+        return findCurrentUser(session, users)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in first"));
+    }
+
+    public static Optional<User> findCurrentUser(HttpSession session, UserRepository users) {
         Object id = session.getAttribute(SESSION_USER);
-        if (id == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in first");
+        if (!(id instanceof Integer userId)) {
+            return Optional.empty();
         }
-        return users.findById((Integer) id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in first"));
+        return users.findById(userId);
     }
 
     public static User requireAdmin(HttpSession session, UserRepository users) {

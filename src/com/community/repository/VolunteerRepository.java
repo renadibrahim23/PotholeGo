@@ -1,6 +1,7 @@
 package com.community.repository;
 
 import java.sql.Date;
+import java.sql.Timestamp;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -27,11 +28,28 @@ public class VolunteerRepository implements VolunteerService {
 
     private static final String SELECT_TASK =
             "SELECT t.id, t.title, t.description, t.task_date, t.volunteers_needed, t.status, "
-                    + "s.id AS skill_id, s.name AS skill_name "
-                    + "FROM volunteer_tasks t LEFT JOIN skills s ON s.id = t.required_skill_id ";
+                    + "s.id AS skill_id, s.name AS skill_name, e.id AS event_id, e.title AS event_title "
+                    + "FROM volunteer_tasks t LEFT JOIN skills s ON s.id = t.required_skill_id "
+                    + "LEFT JOIN events e ON e.id = t.event_id ";
 
     private final DatabaseConnection db = DatabaseConnection.getInstance();
 
+    public VolunteerRepository() {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT 1 FROM skills LIMIT 1")) {
+                if (!rs.next()) {
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Road Repair");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Electrical");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Construction");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "First Aid");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Event Organizing");
+                    db.execute("INSERT INTO skills (name) VALUES (?)", "Driving");
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not seed volunteer skills", e);
+            }
+        }
+    }
 
     // Receiver methods (VolunteerService), called by the commands
     @Override
@@ -290,12 +308,12 @@ public class VolunteerRepository implements VolunteerService {
     public VolunteerTask createTask(VolunteerTask t) {
         synchronized (db) {
             try (ResultSet rs = db.query(
-                    "INSERT INTO volunteer_tasks (title, description, required_skill_id, task_date, volunteers_needed, status) "
-                            + "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                    "INSERT INTO volunteer_tasks (title, description, required_skill_id, task_date, volunteers_needed, status, event_id) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
                     t.getTitle(), t.getDescription(),
                     t.getRequiredSkill() == null ? null : t.getRequiredSkill().getId(),
                     t.getTaskDate() == null ? null : Date.valueOf(t.getTaskDate()),
-                    t.getVolunteersNeeded(), t.getStatus().name())) {
+                    t.getVolunteersNeeded(), t.getStatus().name(), t.getEventId())) {
                 rs.next();
                 t.setId(rs.getInt(1));
                 return t;
@@ -309,14 +327,33 @@ public class VolunteerRepository implements VolunteerService {
         synchronized (db) {
             try {
                 db.execute("UPDATE volunteer_tasks SET title = ?, description = ?, required_skill_id = ?, "
-                                + "task_date = ?, volunteers_needed = ?, status = ? WHERE id = ?",
+                                + "task_date = ?, volunteers_needed = ?, status = ?, event_id = ? WHERE id = ?",
                         t.getTitle(), t.getDescription(),
                         t.getRequiredSkill() == null ? null : t.getRequiredSkill().getId(),
                         t.getTaskDate() == null ? null : Date.valueOf(t.getTaskDate()),
-                        t.getVolunteersNeeded(), t.getStatus().name(), t.getId());
+                        t.getVolunteersNeeded(), t.getStatus().name(), t.getEventId(), t.getId());
                 return t;
             } catch (SQLException e) {
                 throw new IllegalStateException("Could not update task", e);
+            }
+        }
+    }
+
+    // the event a task belongs to: its title, status and start date (for checks in the facade)
+    public record EventInfo(int id, String title, String status, LocalDate date) {
+    }
+
+    public Optional<EventInfo> findEvent(int eventId) {
+        synchronized (db) {
+            try (ResultSet rs = db.query("SELECT id, title, status, starts_at FROM events WHERE id = ?", eventId)) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                Timestamp start = rs.getTimestamp("starts_at");
+                return Optional.of(new EventInfo(rs.getInt("id"), rs.getString("title"), rs.getString("status"),
+                        start == null ? null : start.toLocalDateTime().toLocalDate()));
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not load event", e);
             }
         }
     }
@@ -373,6 +410,11 @@ public class VolunteerRepository implements VolunteerService {
         t.setVolunteersNeeded(rs.getInt("volunteers_needed"));
         // the saved status picks the State object (OpenState, FullState, ...)
         t.setStatus(VolunteerTask.Status.valueOf(rs.getString("status")));
+        int eventId = rs.getInt("event_id");
+        if (!rs.wasNull()) {
+            t.setEventId(eventId);
+            t.setEventTitle(rs.getString("event_title"));
+        }
         int skillId = rs.getInt("skill_id");
         if (!rs.wasNull()) {
             t.setRequiredSkill(new Skill(skillId, rs.getString("skill_name")));

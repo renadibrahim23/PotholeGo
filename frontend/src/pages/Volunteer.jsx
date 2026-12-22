@@ -116,7 +116,7 @@ export default function Volunteer() {
             <tbody>
               {tasks.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.title}{t.description && <div className="muted">{t.description}</div>}</td>
+                  <td>{t.title}{t.eventTitle && <div className="muted">Event: {t.eventTitle}</div>}{t.description && <div className="muted">{t.description}</div>}</td>
                   <td>{t.taskDate ?? '—'}</td>
                   <td>{t.requiredSkill?.name ?? 'Any'}</td>
                   <td><TaskStatus status={t.status} /></td>

@@ -1,6 +1,7 @@
 package com.community.strategy.notification;
 
 import com.community.model.user.User;
+import com.community.proxy.RateLimitedNotificationProxy;
 
 import java.util.Map;
 
@@ -13,10 +14,11 @@ import com.community.repository.NotificationLogRepository;
 // panel share one sender (and therefore one active channel).
 @Component
 public class NotificationSender {
+    // each real channel sits behind a rate-limiting proxy (Proxy pattern)
     private static final Map<String, NotificationStrategy> CHANNELS = Map.of(
-            "email", new EmailStrategy(),
-            "sms", new SMSStrategy(),
-            "push", new PushStrategy());
+            "email", new RateLimitedNotificationProxy(new EmailStrategy()),
+            "sms", new RateLimitedNotificationProxy(new SMSStrategy()),
+            "push", new RateLimitedNotificationProxy(new PushStrategy()));
 
     private volatile NotificationStrategy strategy = CHANNELS.get("email"); // default
 
@@ -65,7 +67,11 @@ public class NotificationSender {
         }
         if (to.getId() > 0) {
             try {
-                inbox.add(to.getId(), msg);
+                // the bell keeps every message; if the channel did not send it (e.g. the
+                // rate-limit proxy refused it), say so next to the message
+                String note = result.success() ? null
+                        : "Not sent by " + channelName(current) + ": " + result.detail();
+                inbox.add(to.getId(), msg, note);
             } catch (RuntimeException e) {
                 // the channel message was already sent; a missing inbox entry must not fail the action
                 System.err.println("Could not save in-app notification: " + e.getMessage());
@@ -75,6 +81,9 @@ public class NotificationSender {
     }
 
     private static String channelName(NotificationStrategy s) {
+        if (s instanceof RateLimitedNotificationProxy proxy) {
+            s = proxy.getRealChannel(); // name the real channel, not the proxy
+        }
         return s.getClass().getSimpleName().replace("Strategy", "");
     }
 }

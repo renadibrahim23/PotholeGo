@@ -8,7 +8,22 @@ const formatType = (type) => ({
   OUTREACH_PROGRAM: 'Outreach program',
 }[type] || type)
 
-const formatDate = (value) => new Date(value).toLocaleString()
+const formatTime = (value) => new Date(value).toLocaleTimeString([], {
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+const formatEventDateRange = (startsAt, endsAt) => {
+  const start = new Date(startsAt)
+  const end = new Date(endsAt)
+  const date = start.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+  if (start.toDateString() === end.toDateString()) {
+    return `From ${date} · ${formatTime(startsAt)} to ${formatTime(endsAt)}`
+  }
+  const startDate = start.toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const endDate = end.toLocaleDateString([], { month: 'short', day: 'numeric' })
+  return `From ${startDate}, ${formatTime(startsAt)} to ${endDate}, ${formatTime(endsAt)}`
+}
 
 export default function Events({ user, onLogin }) {
   const [events, setEvents] = useState([])
@@ -19,7 +34,28 @@ export default function Events({ user, onLogin }) {
   const [certificateError, setCertificateError] = useState('')
 
   useEffect(() => {
-    api.events().then(setEvents).catch((e) => setError(e.message))
+    let active = true
+    const loadEvents = () => {
+      api.events()
+        .then((loadedEvents) => {
+          if (active) {
+            setEvents(loadedEvents)
+            setError('')
+          }
+        })
+        .catch((e) => {
+          if (active) setError(e.message)
+        })
+    }
+    const onFocus = () => loadEvents()
+    loadEvents()
+    const intervalId = window.setInterval(loadEvents, 15000)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', onFocus)
+    }
   }, [])
 
   const openTicketOrRegistration = async (event) => {
@@ -59,16 +95,26 @@ export default function Events({ user, onLogin }) {
               <span className="badge">{formatType(event.type)}</span>
               <h3>{event.title}</h3>
               <p>{event.description}</p>
-              <p className="muted">{formatDate(event.startsAt)} – {formatDate(event.endsAt)}</p>
+              <p className="muted event-date">{formatEventDateRange(event.startsAt, event.endsAt)}</p>
               <p className="muted">{event.location}</p>
               <p><strong>{event.ticketPrice === 0 ? 'Free' : egp(event.ticketPrice)}</strong></p>
             </div>
+            {user?.role === 'Resident' && (
+              <div className="event-registration-status" aria-label="Your event status">
+                <span className={event.registered ? 'status-registered' : 'status-unregistered'}>
+                  {event.registered ? 'Registered' : 'Not registered'}
+                </span>
+                <span className={event.attended ? 'status-attended' : 'status-unattended'}>
+                  {event.attended ? 'Attended' : 'Not attended'}
+                </span>
+              </div>
+            )}
             {!user && (
               <button className="primary" onClick={onLogin}>Log in to register</button>
             )}
             {user?.role === 'Resident' && (
               <button className="primary" onClick={() => openTicketOrRegistration(event)}>
-                Attend
+                {event.registered ? 'View ticket' : 'Register'}
               </button>
             )}
           </article>
@@ -80,6 +126,8 @@ export default function Events({ user, onLogin }) {
           onClose={() => setRegistering(null)}
           onRegistered={(newTicket) => {
             setRegistering(null)
+            setEvents((current) => current.map((event) =>
+              event.id === newTicket.eventId ? { ...event, registered: true, attended: false } : event))
             setTicket(newTicket)
           }}
           onExistingTicket={setTicket}
