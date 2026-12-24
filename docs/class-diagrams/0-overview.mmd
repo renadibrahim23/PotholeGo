@@ -192,7 +192,7 @@ classDiagram
     %% =========================================
     class RateLimitedNotificationProxy {
         +int DEFAULT_LIMIT$
-        +long ONE_MINUTE$
+        +long DEFAULT_WINDOW_MILLIS$
         -NotificationStrategy realChannel
         -int limit
         -long windowMillis

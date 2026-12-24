@@ -40,8 +40,8 @@ import jakarta.servlet.http.HttpSession;
 public class DonationController {
 
     private static final Map<String, DonationCreator> CREATORS = Map.of(
-            "online", new OnlineDonationCreator()::createDonation,
-            "check", new CheckDonationCreator()::createDonation,
+            "online", new OnlineDonationCreator(),
+            "check", new CheckDonationCreator(),
             "inkind", new InkindDonationCreator());
 
     private final CampaignRepository campaigns;

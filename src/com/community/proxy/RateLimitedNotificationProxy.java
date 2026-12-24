@@ -21,7 +21,7 @@ import com.community.strategy.notification.NotificationStrategy;
 public class RateLimitedNotificationProxy implements NotificationStrategy {
 
     public static final int DEFAULT_LIMIT = 3;
-    public static final long ONE_MINUTE = 300_000;
+    public static final long DEFAULT_WINDOW_MILLIS = 5 * 60_000; // 5 minutes
 
     private final NotificationStrategy realChannel;
     private final int limit;
@@ -32,7 +32,7 @@ public class RateLimitedNotificationProxy implements NotificationStrategy {
     private final Map<Integer, Deque<Long>> sentAt = new HashMap<>();
 
     public RateLimitedNotificationProxy(NotificationStrategy realChannel) {
-        this(realChannel, DEFAULT_LIMIT, ONE_MINUTE, System::currentTimeMillis);
+        this(realChannel, DEFAULT_LIMIT, DEFAULT_WINDOW_MILLIS, System::currentTimeMillis);
     }
 
     public RateLimitedNotificationProxy(NotificationStrategy realChannel, int limit, long windowMillis,
@@ -48,7 +48,8 @@ public class RateLimitedNotificationProxy implements NotificationStrategy {
         if (!allow(to.getId())) {
             // refused by the proxy: the real channel is never called
             return new DeliveryResult(false, null,
-                    "Rate limit: at most " + limit + " messages per minute to the same user");
+                    "Rate limit: at most " + limit + " messages every "
+                            + windowMillis / 60_000 + " minute(s) to the same user");
         }
         return realChannel.send(to, msg);
     }
