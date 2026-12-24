@@ -1,6 +1,6 @@
 # Visual capture guide
 
-Capture each requested view from the application and save the image with the exact filename under `report/images/screenshots/`. Use synthetic or demonstration records. Do not expose passwords, private identities, beneficiary details, payment credentials, or real transaction data. Never make a real payment.
+Capture each requested view from the application and save the image with the exact filename under `report/images/screenshots/`. Do not expose passwords.
 
 Use clear, readable browser captures that show enough interface context to identify the feature. Capture the actual application interface; do not substitute a mockup.
 
