@@ -66,17 +66,7 @@ classDiagram
         +execute(sql String) int
         +query(sql String, params Object...) ResultSet
         +execute(sql String, params Object...) int
-    }
-    class SystemConfig {
-        <<Singleton>>
-        -SystemConfig instance$
-        -int duplicateRadiusMeters
-        -String activeUrgencyStrategy
-        -SystemConfig()
-        +getInstance()$ SystemConfig
-        +getDuplicateRadius() int
-        +getActiveUrgencyStrategy() String
-        +setActiveUrgencyStrategy(name String) void
+        +openConnection()$ Connection
     }
 
     %% =========================================
@@ -95,13 +85,22 @@ classDiagram
     class AuthController {
         -UserRepository users
         -BCryptPasswordEncoder encoder
-        +login(email, password) User
-        +register(name, email, password) User
-        +logout() void
-        +me() User
-        +requireUser()$ User
-        +requireAdmin()$ User
+        +login(req LoginRequest, session HttpSession) UserInfo
+        +register(req RegisterRequest, session HttpSession) UserInfo
+        +logout(session HttpSession) void
+        +me(session HttpSession) ResponseEntity~UserInfo~
+        +findCurrentUser(session HttpSession, users UserRepository)$ Optional~User~
+        +requireUser(session HttpSession, users UserRepository)$ User
+        +requireAdmin(session HttpSession, users UserRepository)$ User
         +isAdmin(u User)$ boolean
+    }
+    class UserInfo {
+        <<record>>
+        +int id
+        +String name
+        +String email
+        +String role
+        +from(u User)$ UserInfo
     }
     class SecurityBeans {
         +passwordEncoder() BCryptPasswordEncoder
@@ -109,6 +108,7 @@ classDiagram
     UserRepository --> DatabaseConnection
     UserRepository ..> User : creates
     AuthController --> UserRepository
+    AuthController ..> UserInfo : returns
     AuthController ..> Resident : creates on register
     AuthController ..> SecurityBeans : uses encoder
 
@@ -117,39 +117,137 @@ classDiagram
     %% =========================================
     class NotificationStrategy {
         <<interface>>
-        +send(to User, msg String) boolean
+        +send(to User, msg String) DeliveryResult
     }
     class EmailStrategy {
-        +send(to User, msg String) boolean
+        -MessageGateway gateway
+        +EmailStrategy()
+        +EmailStrategy(gateway MessageGateway)
+        +send(to User, msg String) DeliveryResult
     }
     class SMSStrategy {
-        +send(to User, msg String) boolean
+        -MessageGateway gateway
+        +SMSStrategy()
+        +SMSStrategy(gateway MessageGateway)
+        +send(to User, msg String) DeliveryResult
     }
     class PushStrategy {
-        +send(to User, msg String) boolean
+        -MessageGateway gateway
+        +PushStrategy()
+        +PushStrategy(gateway MessageGateway)
+        +send(to User, msg String) DeliveryResult
+    }
+    class DeliveryResult {
+        <<record>>
+        +boolean success
+        +String providerRef
+        +String detail
     }
     class NotificationSender {
         -NotificationStrategy strategy
         -NotificationInboxRepository inbox
         -Map~String, NotificationStrategy~ CHANNELS$
-        -List~String~ LOG$
-        +NotificationSender(inbox NotificationInboxRepository)
+        -NotificationLogRepository log
+        +NotificationSender(inbox NotificationInboxRepository, log NotificationLogRepository)
         +setStrategy(s NotificationStrategy) void
         +setChannel(name String) boolean
         +getChannel() String
         +send(to User, msg String) boolean
-        +getLog()$ List~String~
     }
     class NotificationController {
         -NotificationSender sender
         -UserRepository users
-        +log() NotificationLog
-        +setChannel(channel String) NotificationLog
+        -NotificationLogRepository logs
+        +log(session HttpSession) NotificationLog
+        +setChannel(req ChannelRequest, session HttpSession) NotificationLog
+    }
+    class NotificationLogEntry {
+        <<record>>
+        +int id
+        +String recipient
+        +String channel
+        +String message
+        +String status
+        +String providerRef
+        +String detail
+        +OffsetDateTime sentAt
+    }
+    class NotificationLogRepository {
+        -DatabaseConnection db
+        +add(userId, recipient, channel, message, success, providerRef, detail) void
+        +findRecent(limit int) List~NotificationLogEntry~
     }
     NotificationStrategy <|.. EmailStrategy
     NotificationStrategy <|.. SMSStrategy
     NotificationStrategy <|.. PushStrategy
     NotificationSender o-- NotificationStrategy
+    NotificationStrategy ..> DeliveryResult : returns
+    NotificationSender --> NotificationLogRepository : logs every attempt
+    NotificationController --> NotificationLogRepository
+    NotificationLogRepository --> DatabaseConnection
+    NotificationLogRepository ..> NotificationLogEntry : creates
+
+    %% =========================================
+    %% PROXY (rate limiter in front of each channel)
+    %% =========================================
+    class RateLimitedNotificationProxy {
+        +int DEFAULT_LIMIT$
+        +long ONE_MINUTE$
+        -NotificationStrategy realChannel
+        -int limit
+        -long windowMillis
+        -LongSupplier clock
+        -Map~Integer, Deque~ sentAt
+        +RateLimitedNotificationProxy(realChannel NotificationStrategy)
+        +RateLimitedNotificationProxy(realChannel, limit, windowMillis, clock)
+        +send(to User, msg String) DeliveryResult
+        -allow(userId int) boolean
+        +getRealChannel() NotificationStrategy
+    }
+    NotificationStrategy <|.. RateLimitedNotificationProxy
+    RateLimitedNotificationProxy o-- "1" NotificationStrategy : realChannel
+    NotificationSender ..> RateLimitedNotificationProxy : wraps each channel
+
+    %% =========================================
+    %% ADAPTER (one per notification provider)
+    %% =========================================
+    class MessageGateway {
+        <<interface>>
+        +deliver(to User, message String) DeliveryResult
+    }
+    class EmailGatewayAdapter {
+        -SmtpMailClient client
+        +EmailGatewayAdapter(client SmtpMailClient)
+        +deliver(to User, message String) DeliveryResult
+    }
+    class SmsGatewayAdapter {
+        -SmsProviderClient client
+        +SmsGatewayAdapter(client SmsProviderClient)
+        +deliver(to User, message String) DeliveryResult
+    }
+    class PushGatewayAdapter {
+        -PushServiceClient client
+        +PushGatewayAdapter(client PushServiceClient)
+        +deliver(to User, message String) DeliveryResult
+    }
+    class SmtpMailClient {
+        +sendMail(fromAddress String, toAddress String, subject String, body String) Receipt
+    }
+    class SmsProviderClient {
+        +submitSms(senderId String, msisdn String, text String) Reply
+    }
+    class PushServiceClient {
+        +pushToDevice(deviceToken String, title String, data Map) Ack
+    }
+    MessageGateway <|.. EmailGatewayAdapter
+    MessageGateway <|.. SmsGatewayAdapter
+    MessageGateway <|.. PushGatewayAdapter
+    EmailStrategy --> MessageGateway : gateway
+    SMSStrategy --> MessageGateway : gateway
+    PushStrategy --> MessageGateway : gateway
+    EmailGatewayAdapter --> SmtpMailClient : adapts
+    SmsGatewayAdapter --> SmsProviderClient : adapts
+    PushGatewayAdapter --> PushServiceClient : adapts
     NotificationController --> NotificationSender
     NotificationController --> UserRepository
     NotificationController ..> AuthController : requireAdmin
@@ -169,6 +267,15 @@ classDiagram
     PaymentStrategy <|.. BankTransferPaymentStrategy
     PaymentProcessor o-- PaymentStrategy
     PaymentStrategies ..> PaymentStrategy : resolves method
+    class PaymentFacade
+    class PaymentController
+    PaymentFacade ..> PaymentProcessor : charges and refunds
+    PaymentFacade --> NotificationSender : refund message
+    PaymentFacade --> UserRepository
+    PaymentFacade --> EventRegistrationRepository : removes refunded ticket
+    PaymentController --> PaymentFacade
+    PaymentController --> UserRepository
+    PaymentController ..> AuthController : requireAdmin
 
     %% =========================================
     %% IN-APP NOTIFICATIONS (the bell)
@@ -178,14 +285,17 @@ classDiagram
         -String message
         -OffsetDateTime createdAt
         -boolean read
+        -String deliveryNote
         +getId() int
         +getMessage() String
         +getCreatedAt() OffsetDateTime
         +isRead() boolean
+        +getDeliveryNote() String
     }
     class NotificationInboxRepository {
         -DatabaseConnection db
         +add(userId int, message String) void
+        +add(userId int, message String, deliveryNote String) void
         +findForUser(userId int) List~InboxMessage~
         +unreadCount(userId int) int
         +markAllRead(userId int) void
@@ -193,9 +303,9 @@ classDiagram
     class InboxController {
         -NotificationInboxRepository inbox
         -UserRepository users
-        +mine() List~InboxMessage~
-        +unread() Map~String, Integer~
-        +markRead() Map~String, Integer~
+        +mine(session HttpSession) List~InboxMessage~
+        +unread(session HttpSession) Map~String, Integer~
+        +markRead(session HttpSession) Map~String, Integer~
     }
     NotificationSender --> NotificationInboxRepository : saves every message
     NotificationInboxRepository --> DatabaseConnection
@@ -271,7 +381,8 @@ classDiagram
     class VolunteerController
     class VolunteerFacade
     class BeneficiaryController
-    class LookupController
+    class BeneficiaryNeedController
+    class NeedOffer
     class Campaign
     class CampaignRepository
     class District
@@ -305,12 +416,14 @@ classDiagram
     EventController ..> AuthController : resident/admin access
     VolunteerController ..> AuthController : requireUser / requireAdmin
     BeneficiaryController ..> AuthController : requireAdmin
-    LookupController ..> AuthController : requireAdmin
+    BeneficiaryNeedController ..> AuthController : resident access
     VolunteerController --> VolunteerFacade
     DonationController --> NotificationSender
+    DonationController --> PaymentFacade
     VolunteerFacade --> NotificationSender
     DonationController ..> CampaignPublisher : notifies donors
-    ReportController --> ReportPublisher
+    ReportController ..> ReportPublisher : creates
+    ReportController --> NotificationSender
     VolunteerFacade ..> VolunteerTaskPublisher : notifies team
     VolunteerFacade ..> VolunteerCertificateGenerator : certificate
     UserPanelController ..> SecurityBeans : uses encoder
@@ -320,10 +433,12 @@ classDiagram
     EventController --> DistrictRepository
     EventController --> NotificationSender
     EventController ..> PaymentStrategies : resolves paid-ticket method
-    EventController ..> PaymentProcessor : paid registration (Strategy)
+    EventController --> PaymentFacade : paid registration
     EventTicketView ..> TicketDocumentGenerator : ticket (Template Method)
     EventController ..> AttendanceCertificateGenerator : certificate (Template Method)
     Event "1" -- "*" EventRegistration
+    class VolunteerTask
+    VolunteerTask "*" --> "0..1" Event : eventId
     Event "*" --> "0..1" District
     Event "*" --> "0..1" Admin : createdBy
     EventRegistration "*" --> "1" User
@@ -334,7 +449,11 @@ classDiagram
     BeneficiaryController --> BeneficiaryRepository
     BeneficiaryController --> CampaignRepository : optional program campaign
     BeneficiaryController --> UserRepository
+    BeneficiaryNeedController --> BeneficiaryRepository
+    BeneficiaryNeedController --> UserRepository
     BeneficiaryRepository --> DatabaseConnection
+    BeneficiaryNeed "1" -- "*" NeedOffer
+    NeedOffer "*" --> "1" User : offered by
     Beneficiary "1" -- "*" BeneficiaryNeed
     Beneficiary "1" -- "*" ProgramEnrollment
     Beneficiary "*" --> "0..1" User : residentUserId
@@ -381,9 +500,27 @@ classDiagram
     style VolunteerCertificateGenerator fill:#CDEFF5,stroke:#0E5E6F
     %% Facade - lime
     style VolunteerFacade fill:#E2F0CB,stroke:#3F6212
+    style PaymentFacade fill:#E2F0CB,stroke:#3F6212
+    %% Proxy - lavender
+    style RateLimitedNotificationProxy fill:#DCD6F7,stroke:#3B2E83
+    %% Adapter - peach
+    style MessageGateway fill:#F9D5C2,stroke:#8A3B12
+    style EmailGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style SmsGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style PushGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style SmtpMailClient fill:#F9D5C2,stroke:#8A3B12
+    style SmsProviderClient fill:#F9D5C2,stroke:#8A3B12
+    style PushServiceClient fill:#F9D5C2,stroke:#8A3B12
+    %% State (volunteer task) - pink
+    style VolunteerTask fill:#F4D6E4,stroke:#7B1E4B
+    %% Model + repositories added - grey
+    style UserInfo fill:#EFEFEF,stroke:#434343
+    style NotificationLogEntry fill:#EFEFEF,stroke:#434343
+    style NotificationLogRepository fill:#EFEFEF,stroke:#434343
+    style NeedOffer fill:#EFEFEF,stroke:#434343
+    style DeliveryResult fill:#EFEFEF,stroke:#434343
     %% Singleton - red
     style DatabaseConnection fill:#F4CCCC,stroke:#990000
-    style SystemConfig fill:#F4CCCC,stroke:#990000
     %% MVC Controller - yellow
     style AuthController fill:#FFF2CC,stroke:#7F6000
     style NotificationController fill:#FFF2CC,stroke:#7F6000
@@ -395,7 +532,8 @@ classDiagram
     style EventController fill:#FFF2CC,stroke:#7F6000
     style VolunteerController fill:#FFF2CC,stroke:#7F6000
     style BeneficiaryController fill:#FFF2CC,stroke:#7F6000
-    style LookupController fill:#FFF2CC,stroke:#7F6000
+    style PaymentController fill:#FFF2CC,stroke:#7F6000
+    style BeneficiaryNeedController fill:#FFF2CC,stroke:#7F6000
     %% MVC View - teal
     style EventView fill:#D0E0E3,stroke:#0C343D
     style EventTicketView fill:#D0E0E3,stroke:#0C343D

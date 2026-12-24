@@ -74,6 +74,14 @@ classDiagram
         -LocalDate startsOn
         -LocalDate endsOn
     }
+    class NeedOffer {
+        -int id
+        -int needId
+        -int userId
+        -String userName
+        -String userEmail
+        -LocalDateTime offeredAt
+    }
     class ProgramStatus {
         <<enumeration>>
         ACTIVE
@@ -127,6 +135,10 @@ classDiagram
     }
 
     %% Need status is OPEN or MET; program status is always ACTIVE.
+    %% In the code these enums are nested: BeneficiaryNeed.Priority, BeneficiaryNeed.Status,
+    %% CommunityProgram.Status, ProgramEnrollment.Status and ResourceService.Type.
+    BeneficiaryNeed "1" -- "*" NeedOffer
+    NeedOffer "*" --> "1" User : userId
     Beneficiary --> BeneficiaryType
     Beneficiary "1" -- "*" BeneficiaryNeed
     BeneficiaryNeed --> NeedPriority
@@ -156,6 +168,10 @@ classDiagram
         +updateBeneficiaryActive(id int, active boolean) boolean
         +findNeeds() List~BeneficiaryNeed~
         +findNeedById(id int) Optional~BeneficiaryNeed~
+        +findOpenNeedsForPublic(userId Integer) List~BeneficiaryNeedView~
+        +isNeedOpen(id int) boolean
+        +createNeedOffer(needId int, userId int) boolean
+        +findNeedOffers() List~NeedOffer~
         +createNeed(need BeneficiaryNeed) BeneficiaryNeed
         +updateNeedStatus(id int, status NeedStatus) Optional~BeneficiaryNeed~
         +findPrograms() List~CommunityProgram~
@@ -178,6 +194,8 @@ classDiagram
     BeneficiaryRepository --> DatabaseConnection
     BeneficiaryRepository ..> Beneficiary : maps
     BeneficiaryRepository ..> BeneficiaryNeed : maps
+    BeneficiaryRepository ..> NeedOffer : maps
+    BeneficiaryRepository ..> BeneficiaryNeedView : creates
     BeneficiaryRepository ..> CommunityProgram : maps
     BeneficiaryRepository ..> ProgramEnrollment : maps
     BeneficiaryRepository ..> ResourceService : maps
@@ -204,6 +222,23 @@ classDiagram
         +createDistribution(id int, req DistributionRequest, session HttpSession) Distribution
         +createImpactAssessment(id int, req ImpactAssessmentRequest, session HttpSession) ImpactAssessment
     }
+    class BeneficiaryNeedController {
+        -BeneficiaryRepository beneficiaries
+        -UserRepository users
+        +openNeeds(session HttpSession) List~BeneficiaryNeedView~
+        +offerToHelp(id int, session HttpSession) void
+    }
+    class BeneficiaryNeedView {
+        <<record>>
+        +int id
+        +int beneficiaryId
+        +String beneficiaryName
+        +String category
+        +String description
+        +NeedPriority priority
+        +LocalDate identifiedAt
+        +boolean offeredByMe
+    }
     class ManagementData {
         <<record>>
         +List~Beneficiary~ beneficiaries
@@ -213,6 +248,7 @@ classDiagram
         +List~ResourceService~ resourcesServices
         +List~Distribution~ distributions
         +List~ImpactAssessment~ impactAssessments
+        +List~NeedOffer~ needOffers
     }
     class BeneficiaryRequest {
         <<record>>
@@ -276,6 +312,11 @@ classDiagram
         +LocalDate assessedAt
         +String notes
     }
+    BeneficiaryNeedController --> BeneficiaryRepository
+    BeneficiaryNeedController --> UserRepository
+    BeneficiaryNeedController ..> AuthController : resident access
+    BeneficiaryNeedController ..> BeneficiaryNeedView : returns
+    BeneficiaryNeedView --> NeedPriority
     BeneficiaryController --> BeneficiaryRepository
     BeneficiaryController --> CampaignRepository : validates optional campaign
     BeneficiaryController --> UserRepository : validates resident and admin
@@ -308,6 +349,9 @@ classDiagram
     %% MVC Controller - yellow
     style AuthController fill:#FFF2CC,stroke:#7F6000
     style BeneficiaryController fill:#FFF2CC,stroke:#7F6000
+    style BeneficiaryNeedController fill:#FFF2CC,stroke:#7F6000
+    %% MVC View - teal
+    style BeneficiaryNeedView fill:#D0E0E3,stroke:#0C343D
     %% Singleton - red
     style DatabaseConnection fill:#F4CCCC,stroke:#990000
     %% Model + Lookup + Repositories - grey
@@ -319,6 +363,7 @@ classDiagram
     style Beneficiary fill:#EFEFEF,stroke:#434343
     style BeneficiaryType fill:#EFEFEF,stroke:#434343
     style BeneficiaryNeed fill:#EFEFEF,stroke:#434343
+    style NeedOffer fill:#EFEFEF,stroke:#434343
     style NeedPriority fill:#EFEFEF,stroke:#434343
     style NeedStatus fill:#EFEFEF,stroke:#434343
     style CommunityProgram fill:#EFEFEF,stroke:#434343

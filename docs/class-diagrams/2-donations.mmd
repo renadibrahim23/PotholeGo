@@ -9,8 +9,8 @@ config:
     hideEmptyMembersBox: true
 ---
 classDiagram
-    %% Taken from the old combined diagram. The only change is the
-    %% notifyDonors() -> notifySubscribers() rename, which the code has.
+    %% Based on the old combined diagram, plus the payment refunds,
+    %% gateway adapters and PaymentFacade added later.
     %% Name-only boxes are shared classes drawn in full in 0-overview.
 
     %% =========================================
@@ -25,6 +25,7 @@ classDiagram
     class AuthController
     class UserRepository
     class SecurityBeans
+    class EventRegistrationRepository
 
     %% =========================================
     %% LOOKUP
@@ -163,21 +164,39 @@ classDiagram
     class PaymentStrategy {
         <<interface>>
         +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class CardPaymentStrategy {
+        -PaymentGateway gateway
+        +CardPaymentStrategy()
+        +CardPaymentStrategy(gateway PaymentGateway)
         +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class WalletPaymentStrategy {
+        -PaymentGateway gateway
+        +WalletPaymentStrategy()
+        +WalletPaymentStrategy(gateway PaymentGateway)
         +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class BankTransferPaymentStrategy {
+        -PaymentGateway gateway
+        +BankTransferPaymentStrategy()
+        +BankTransferPaymentStrategy(gateway PaymentGateway)
         +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class PaymentProcessor {
         -PaymentStrategy strategy
         +PaymentProcessor(strategy PaymentStrategy)
         +setStrategy(s PaymentStrategy) void
         +process(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class PaymentStrategies {
+        -Map~String, PaymentStrategy~ METHODS$
+        +find(method String)$ Optional~PaymentStrategy~
     }
     class PaymentResult {
         <<record>>
@@ -185,11 +204,138 @@ classDiagram
         +String transactionId
         +String message
     }
+    class RefundResult {
+        <<record>>
+        +boolean success
+        +String refundId
+        +String message
+    }
     PaymentStrategy <|.. CardPaymentStrategy
     PaymentStrategy <|.. WalletPaymentStrategy
     PaymentStrategy <|.. BankTransferPaymentStrategy
     PaymentProcessor o-- PaymentStrategy
     PaymentStrategy ..> PaymentResult : returns
+    PaymentStrategy ..> RefundResult : returns
+    PaymentStrategies ..> PaymentStrategy : resolves card, wallet, bank
+
+    %% =========================================
+    %% ADAPTER (one per payment provider)
+    %% =========================================
+    class PaymentGateway {
+        <<interface>>
+        +charge(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class CardGatewayAdapter {
+        -CardProcessorClient client
+        +CardGatewayAdapter(client CardProcessorClient)
+        +charge(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class WalletGatewayAdapter {
+        -WalletProviderClient client
+        +WalletGatewayAdapter(client WalletProviderClient)
+        +charge(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class BankTransferGatewayAdapter {
+        -BankTransferClient client
+        +BankTransferGatewayAdapter(client BankTransferClient)
+        +charge(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class CardProcessorClient {
+        +createCharge(customerEmail String, amountMinor long, currency String) Charge
+        +createRefund(chargeId String, amountMinor long) Refund
+    }
+    class WalletProviderClient {
+        +debitWallet(walletHolder String, amountEgp double, merchantRef String) Reply
+        +reverseDebit(receiptNo String, amountEgp double) Reply
+    }
+    class BankTransferClient {
+        +submitTransfer(accountHolder String, amount BigDecimal, narrative String) Ticket
+        +returnFunds(originalReference String, amount BigDecimal) Ticket
+    }
+    PaymentGateway <|.. CardGatewayAdapter
+    PaymentGateway <|.. WalletGatewayAdapter
+    PaymentGateway <|.. BankTransferGatewayAdapter
+    CardPaymentStrategy --> PaymentGateway : gateway
+    WalletPaymentStrategy --> PaymentGateway : gateway
+    BankTransferPaymentStrategy --> PaymentGateway : gateway
+    CardGatewayAdapter --> CardProcessorClient : adapts
+    WalletGatewayAdapter --> WalletProviderClient : adapts
+    BankTransferGatewayAdapter --> BankTransferClient : adapts
+
+    %% =========================================
+    %% FACADE (payments and refunds)
+    %% =========================================
+    class PaymentFacade {
+        <<Facade>>
+        +String DONATION$
+        +String EVENT_TICKET$
+        -PaymentRepository ledger
+        -DonationRepository donations
+        -EventRegistrationRepository registrations
+        -UserRepository users
+        -NotificationSender notifications
+        +charge(payer, method, strategy, amount, purpose, description) PaymentResult
+        +refund(paymentId int, reason String, admin User) PaymentRecord
+        +findAll() List~PaymentRecord~
+    }
+    class PaymentRepository {
+        -DatabaseConnection db
+        +record(payerId, method, amount, status, reference, purpose, description) void
+        +findAll() List~PaymentRecord~
+        +findById(id int) Optional~PaymentRecord~
+        +markRefunded(paymentId, refundReference, amount, reason, adminId) boolean
+    }
+    class PaymentRecord {
+        <<record>>
+        +int id
+        +String reference
+        +String method
+        +double amount
+        +String status
+        +String purpose
+        +String description
+        +int payerId
+        +String payerName
+        +String payerEmail
+        +OffsetDateTime createdAt
+        +String refundReference
+        +String refundReason
+        +String refundedBy
+        +OffsetDateTime refundedAt
+    }
+    class PaymentController {
+        -PaymentFacade payments
+        -UserRepository users
+        +list() PaymentsOverview
+        +refund(id int, req RefundRequest) PaymentRecord
+    }
+    class PaymentsOverview {
+        <<record>>
+        +double totalCollected
+        +double totalRefunded
+        +long successCount
+        +long refundCount
+        +long failedCount
+        +List~PaymentRecord~ payments
+    }
+    PaymentFacade --> PaymentRepository : ledger
+    PaymentFacade --> DonationRepository : marks refunded
+    PaymentFacade --> EventRegistrationRepository : removes refunded ticket
+    PaymentFacade --> UserRepository
+    PaymentFacade --> NotificationSender : refund message
+    PaymentFacade ..> PaymentProcessor : charges and refunds
+    PaymentFacade ..> PaymentStrategies : finds refund method
+    PaymentRepository --> DatabaseConnection
+    PaymentRepository ..> PaymentRecord : creates
+    PaymentController --> PaymentFacade
+    PaymentController --> UserRepository
+    PaymentController ..> AuthController : requireAdmin
+    PaymentController ..> PaymentsOverview : returns
+    PaymentsOverview --> "*" PaymentRecord
 
     %% =========================================
     %% OBSERVER (campaign updates)
@@ -217,6 +363,7 @@ classDiagram
     Subscriber <|.. AdminDashboardSubscriber
     CampaignPublisher o-- "*" Subscriber
     DonorSubscriber --> Campaign
+    DonorSubscriber --> User : donor
     DonorSubscriber --> NotificationSender
     AdminDashboardSubscriber --> AdminDashboardView : refreshes
 
@@ -240,6 +387,7 @@ classDiagram
         +save(d Donation) Donation
         +deleteById(id int) boolean
         +findCampaignIdOf(donationId int) Optional~Integer~
+        +markRefunded(transactionReference String) void
         +existsForCampaign(campaignId int) boolean
     }
     CampaignRepository --> DatabaseConnection
@@ -253,19 +401,19 @@ classDiagram
     %% =========================================
     class DonationController {
         -Map~String, DonationCreator~ CREATORS$
-        -Map~String, PaymentStrategy~ PAYMENTS$
         -CampaignRepository campaigns
         -DonationRepository repo
         -UserRepository users
         -DonationView view
         -NotificationSender sender
+        -PaymentFacade payments
         +listCampaigns() List~CampaignSummary~
         +getCampaign(id int) CampaignPage
         +donate(data) DonationResult
         +history() List~DonationSummary~
         +history(u User) List~Donation~
         -notifyDonors(c Campaign) void
-        -decorate(d Donation, data) Donation
+        -decorate(d Donation, data)$ Donation
     }
     class AdminPanelController {
         -CampaignRepository campaigns
@@ -277,8 +425,8 @@ classDiagram
         +updateCampaign(id, title, goalAmount) CampaignSummary
         +deleteCampaign(id int) void
         +removeDonation(id int) void
-        +manageUsers() List~User~
-        +changeRole(id int, role String) User
+        +manageUsers() List~UserInfo~
+        +changeRole(id int, role String) UserInfo
     }
     class UserPanelController {
         -UserRepository users
@@ -289,11 +437,11 @@ classDiagram
         +myDonations() Dashboard
         +receipt(id int) String
         +taxStatement(year int) String
-        +editProfile(data) User
+        +editProfile(data) UserInfo
     }
     DonationController --> DonationCreator : picks by type
-    DonationController --> PaymentStrategy : picks by method
-    DonationController ..> PaymentProcessor : pays through
+    DonationController ..> PaymentStrategies : picks by method
+    DonationController --> PaymentFacade : pays through
     DonationController ..> CampaignPublisher : notifies donors
     DonationController ..> DonorSubscriber : subscribes
     DonationController ..> DonationDecorator : decorates receipt
@@ -324,7 +472,6 @@ classDiagram
         +render(campaigns List~Campaign~, donations List~Donation~) Dashboard
     }
     class UserDashboardView {
-        -double TAX_RATE$
         +render(user User, donations List~Donation~) Dashboard
         +taxStatement(user User, year int, donations List~Donation~) String
     }
@@ -373,6 +520,18 @@ classDiagram
     style WalletPaymentStrategy fill:#CFE2F3,stroke:#1C4587
     style BankTransferPaymentStrategy fill:#CFE2F3,stroke:#1C4587
     style PaymentResult fill:#CFE2F3,stroke:#1C4587
+    style RefundResult fill:#CFE2F3,stroke:#1C4587
+    style PaymentStrategies fill:#CFE2F3,stroke:#1C4587
+    %% Adapter - peach
+    style PaymentGateway fill:#F9D5C2,stroke:#8A3B12
+    style CardGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style WalletGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style BankTransferGatewayAdapter fill:#F9D5C2,stroke:#8A3B12
+    style CardProcessorClient fill:#F9D5C2,stroke:#8A3B12
+    style WalletProviderClient fill:#F9D5C2,stroke:#8A3B12
+    style BankTransferClient fill:#F9D5C2,stroke:#8A3B12
+    %% Facade - lime
+    style PaymentFacade fill:#E2F0CB,stroke:#3F6212
     style NotificationSender fill:#CFE2F3,stroke:#1C4587
     %% Observer - green
     style Publisher fill:#D9EAD3,stroke:#274E13
@@ -400,6 +559,7 @@ classDiagram
     style DonationController fill:#FFF2CC,stroke:#7F6000
     style AdminPanelController fill:#FFF2CC,stroke:#7F6000
     style UserPanelController fill:#FFF2CC,stroke:#7F6000
+    style PaymentController fill:#FFF2CC,stroke:#7F6000
     %% MVC View - teal
     style DonationView fill:#D0E0E3,stroke:#0C343D
     style AdminDashboardView fill:#D0E0E3,stroke:#0C343D
@@ -408,6 +568,10 @@ classDiagram
     style DonationSummary fill:#D0E0E3,stroke:#0C343D
     %% Model + Lookup + Repositories - grey
     style User fill:#EFEFEF,stroke:#434343
+    style PaymentRepository fill:#EFEFEF,stroke:#434343
+    style PaymentRecord fill:#EFEFEF,stroke:#434343
+    style PaymentsOverview fill:#EFEFEF,stroke:#434343
+    style EventRegistrationRepository fill:#EFEFEF,stroke:#434343
     style Report fill:#EFEFEF,stroke:#434343
     style Campaign fill:#EFEFEF,stroke:#434343
     style DonationType fill:#EFEFEF,stroke:#434343

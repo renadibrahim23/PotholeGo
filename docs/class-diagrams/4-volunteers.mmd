@@ -22,6 +22,7 @@ classDiagram
     class DocumentGenerator
     class AuthController
     class UserRepository
+    class Event
 
     %% =========================================
     %% MODEL
@@ -51,6 +52,8 @@ classDiagram
         -LocalDate taskDate
         -int volunteersNeeded
         -List~Integer~ assignedVolunteerIds
+        -Integer eventId
+        -String eventTitle
         -Status status
         -TaskState state
         +setState(s TaskState) void
@@ -103,6 +106,7 @@ classDiagram
     Volunteer "*" -- "*" Skill
     VolunteerTask --> "0..1" Skill : requires
     VolunteerTask --> Status
+    VolunteerTask "*" --> "0..1" Event : eventId
     Volunteer "*" -- "*" VolunteerTask
     TaskAssignment .. Volunteer
     TaskAssignment .. VolunteerTask
@@ -268,11 +272,20 @@ classDiagram
         +deleteTask(taskId int) void
         +findTask(taskId int) Optional~VolunteerTask~
         +findAllTasks() List~VolunteerTask~
+        +findEvent(eventId int) Optional~EventInfo~
         +findTasksForVolunteer(volunteerId int) List~VolunteerTask~
         +findHours(volunteerId int) List~HoursLog~
         +totalHours(volunteerId int) double
     }
+    class EventInfo {
+        <<record>>
+        +int id
+        +String title
+        +String status
+        +LocalDate date
+    }
     VolunteerService <|.. VolunteerRepository
+    VolunteerRepository ..> EventInfo : creates
     VolunteerRepository --> DatabaseConnection
     VolunteerRepository ..> VolunteerTask : loads, then asks its state
     VolunteerRepository ..> Volunteer : creates
@@ -313,6 +326,7 @@ classDiagram
         +history() List~ActionLog~
         +hours(volunteerId int) List~HoursLog~
         +certificate(volunteerId int) String
+        -checkEvent(task VolunteerTask) void
         -run(command VolunteerCommand, entry ActionLog) void
         -notifyTeam(taskId int, change String) void
         -notifyUndo(entry ActionLog) void
@@ -322,7 +336,9 @@ classDiagram
     VolunteerFacade --> NotificationSender
     VolunteerFacade "1" *-- "*" ActionLog : history
     VolunteerFacade ..> VolunteerCommand : creates
+    VolunteerFacade ..> EventInfo : checks event
     VolunteerFacade ..> VolunteerTaskPublisher : notifies team
+    VolunteerFacade ..> VolunteerTaskSubscriber : subscribes
     VolunteerFacade ..> VolunteerCertificateGenerator : certificate
 
     %% =========================================
@@ -451,6 +467,8 @@ classDiagram
     %% MVC View - teal
     style VolunteerView fill:#D0E0E3,stroke:#0C343D
     %% Model + Lookup + Repositories - grey
+    style Event fill:#EFEFEF,stroke:#434343
+    style EventInfo fill:#EFEFEF,stroke:#434343
     style User fill:#EFEFEF,stroke:#434343
     style Volunteer fill:#EFEFEF,stroke:#434343
     style Skill fill:#EFEFEF,stroke:#434343

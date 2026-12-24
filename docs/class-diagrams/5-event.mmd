@@ -21,6 +21,7 @@ classDiagram
     class NotificationSender
     class AuthController
     class UserRepository
+    class PaymentFacade
 
     %% NotificationSender uses the shared notification-channel Strategy.
 
@@ -68,6 +69,7 @@ classDiagram
         -String residentName
         -String residentEmail
     }
+    User <|-- Admin
     Event --> EventType
     Event --> EventStatus
     Event "*" --> "0..1" District : districtId
@@ -82,6 +84,7 @@ classDiagram
     class PaymentStrategy {
         <<interface>>
         +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class CardPaymentStrategy
     class WalletPaymentStrategy
@@ -91,6 +94,7 @@ classDiagram
         +PaymentProcessor(strategy PaymentStrategy)
         +setStrategy(s PaymentStrategy) void
         +process(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
     }
     class PaymentStrategies {
         -Map~String, PaymentStrategy~ METHODS$
@@ -102,11 +106,20 @@ classDiagram
         +String transactionId
         +String message
     }
+    class RefundResult {
+        <<record>>
+        +boolean success
+        +String refundId
+        +String message
+    }
     PaymentStrategy <|.. CardPaymentStrategy
     PaymentStrategy <|.. WalletPaymentStrategy
     PaymentStrategy <|.. BankTransferPaymentStrategy
     PaymentProcessor o-- PaymentStrategy
     PaymentStrategy ..> PaymentResult : returns
+    PaymentStrategy ..> RefundResult : returns
+    PaymentFacade ..> PaymentProcessor : charges and refunds
+    PaymentFacade --> EventRegistrationRepository : removes refunded ticket
     PaymentStrategies ..> PaymentStrategy : resolves card, wallet, bank
 
     %% =========================================
@@ -158,6 +171,9 @@ classDiagram
         +findForEventAndRegistrationId(eventId int, registrationId int) Optional~EventRegistration~
         +findAttendees(eventId int) List~EventRegistration~
         +markAttended(eventId int, registrationId int, adminId int) boolean
+        +findAttendanceByEventForUser(userId int) Map~Integer, Boolean~
+        +isCheckedInByPaymentReference(paymentReference String) boolean
+        +deleteByPaymentReference(paymentReference String) boolean
     }
     class DistrictRepository {
         -DatabaseConnection db
@@ -188,7 +204,10 @@ classDiagram
         +Integer createdBy
         +double ticketPrice
         +EventStatus status
+        +boolean registered
+        +boolean attended
         +from(event Event)$ EventView
+        +from(event Event, registered boolean, attended boolean)$ EventView
     }
     class EventTicketView {
         <<record>>
@@ -233,7 +252,8 @@ classDiagram
         -DistrictRepository districts
         -UserRepository users
         -NotificationSender notificationSender
-        +publicEvents() List~EventView~
+        -PaymentFacade payments
+        +publicEvents(session HttpSession) List~EventView~
         +publicEvent(id int) EventView
         +register(id int, request RegistrationRequest, session HttpSession) EventTicketView
         +myTicket(id int, session HttpSession) EventTicketView
@@ -272,7 +292,7 @@ classDiagram
     EventController --> NotificationSender : confirms registration
     EventController ..> AuthController : resident/admin access
     EventController ..> PaymentStrategies : selects paid-ticket strategy
-    EventController ..> PaymentProcessor : processes payment
+    EventController --> PaymentFacade : processes payment
     EventController ..> AttendanceCertificateGenerator : certificate (Template Method)
     EventController ..> EventRequest : accepts
     EventController ..> StatusRequest : accepts
@@ -295,6 +315,9 @@ classDiagram
     style PaymentProcessor fill:#CFE2F3,stroke:#1C4587
     style PaymentStrategies fill:#CFE2F3,stroke:#1C4587
     style PaymentResult fill:#CFE2F3,stroke:#1C4587
+    style RefundResult fill:#CFE2F3,stroke:#1C4587
+    %% Facade - lime
+    style PaymentFacade fill:#E2F0CB,stroke:#3F6212
     style NotificationSender fill:#CFE2F3,stroke:#1C4587
     %% Template Method - cyan
     style DocumentGenerator fill:#CDEFF5,stroke:#0E5E6F
