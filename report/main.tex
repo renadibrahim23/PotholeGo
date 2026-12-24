@@ -1,0 +1,293 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,longtable,array}
+\usepackage{amsmath}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+
+\graphicspath{{images/}}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\cfoot{\thepage}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\definecolor{reportblue}{RGB}{19,54,93}
+\newcommand{\mermaidfigure}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=.96\linewidth,height=#3\textheight,keepaspectratio]{#1}
+    \caption{#2}
+  \end{figure}
+}
+
+\newcommand{\screenshot}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{images/screenshots/#1}
+      {\includegraphics[width=.96\textwidth,height=.42\textheight,keepaspectratio]{images/screenshots/#1}}
+      {\fcolorbox{reportblue!60}{blue!3}{\parbox[c][1.15in][c]{.88\textwidth}{%
+        \centering\textbf{Feature screenshot slot}\\[4pt]
+        Capture filename: \texttt{#1}\\[3pt]
+        \small Capture: #3}}}
+    \caption{#2}
+  \end{figure}
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\pagenumbering{roman}
+% The cover follows the supplied LaTeX report's centered ASU title-page layout.
+\begin{titlepage}
+\centering
+\vspace*{0.3in}
+\includegraphics[width=2in]{asu_logo.png}\\[14pt]
+{\Large\bfseries Faculty of Engineering, Ain Shams University}\\[6pt]
+{\large CSE336: Software Design Patterns}\\[36pt]
+{\Large\bfseries Project Report}\\[8pt]
+{\large PotholeGo: Community Service and Civic Issue Management Platform}\\[22pt]
+\href{https://github.com/renadibrahim23/PotholeGo}{\underline{Github Repository}}\\[12pt]
+\href{https://lucid.app/lucidchart/4fee7e5d-919f-4fe2-8c1f-c3a3ec2eb0ba/edit?invitationId=inv_99671bba-b078-4853-ba45-b62d53d2b6e0&page=0_0#}{\underline{Class Diagrams}}\\[36pt]
+\begin{tabular}{@{}ll@{}}
+Esraa Mustafa \quad & \quad 23P0386\\
+Mohamed Morsi \quad & \quad 23P0097\\
+Nada Serour \quad & \quad 23P0272\\
+Renad Ibrahim \quad & \quad 23P0292\\
+\end{tabular}
+\vfill
+{\small A connected platform for civic reporting and community support.}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section{Executive Summary}
+PotholeGo brings residents, volunteers, administrators, and community programs together in one civic-impact platform. Residents can report street and accessibility concerns, contribute to campaigns, join events, offer help with community needs, and follow updates. Volunteers coordinate skills, assignments, service hours, and recognition. Administrators manage civic reports, campaigns, donations, events, payments, volunteers, beneficiary programs, and communications.
+
+The platform combines location-aware civic reporting, community fundraising, event participation, volunteer coordination, beneficiary support, and accessible administration. Its modules connect shared workflows for identity, payments, notifications, reporting, and program data.
+
+\subsection{Project vision}
+PotholeGo turns individual acts of reporting and support into coordinated community outcomes. It gives each participant clear tools for contributing, managing, and following progress, while connecting daily operations through a consistent set of services and design patterns.
+
+\section{System Architecture}
+\subsection{Application structure}
+\begin{itemize}
+  \item \textbf{Browser experience:} a responsive application presents public, resident, volunteer, and administrator experiences with role-aware navigation.
+  \item \textbf{Application services:} service APIs coordinate identity, civic reporting, campaigns, payments, events, volunteering, beneficiary programs, and notifications.
+  \item \textbf{Relational data:} a relational database stores connected participant, transaction, report, event, volunteer, beneficiary, and communication records.
+  \item \textbf{Connected services:} payment methods, communication channels, and address search connect through dedicated service boundaries.
+\end{itemize}
+
+\mermaidfigure{diagrams/architecture.png}{Browser, application-service, and data flow.}{.22}
+
+\subsection{Authentication and authorization}
+Account registration and sign-in establish a secure participant session. Resident, volunteer, and administrator roles shape navigation and access to their relevant features. Protected administration and participant workflows use role-aware authorization throughout the application.
+
+\subsection{Module overview}
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.1cm}p{12.2cm}}
+\toprule
+\textbf{Module} & \textbf{Capabilities}\\
+\midrule
+Identity & Account registration, secure sign-in, participant profiles, role-aware navigation, and protected administrative actions.\\
+Campaigns and donations & Campaign browsing and management; online, check, and in-kind contributions; payment selection; giving history; receipts and yearly tax summaries; anonymous and gift-message receipt options.\\
+Payments and refunds & Card, wallet, and bank-transfer methods; payment records; administrative refunds; and donation or ticket reconciliation.\\
+Volunteer coordination & Volunteer skills and availability; matching and event-linked assignments; service-hour tracking; task completion; undoable administrative actions; certificates and notifications.\\
+Events & Event creation and publication; free and paid registration; tickets; attendee lists; check-in; confirmations; and attendance certificates.\\
+Beneficiary programs & Beneficiaries and community needs; resident offers to help; program enrollment; services and resources; distributions; and impact assessment.\\
+Civic reporting & Pothole, sidewalk, streetlight, and accessibility reports; location and photo evidence; status workflows; volunteer assignments; urgency scoring; and duplicate review.\\
+Maps and location & Address search, map-based location selection, coordinate entry, and efficient repeated place searches.\\
+Notifications & Email, SMS, push, and in-app messages; delivery controls; administrator visibility; and unread-message counts.\\
+Documents & Donation receipts, tax summaries, event tickets, attendance certificates, and volunteer certificates.\\
+Administration & A unified workspace for reports, campaigns, events, donations, payments, participants, volunteers, communications, and beneficiary programs.\\
+Reference data & Shared roles, districts, report categories, volunteer skills, donation types, and other values used consistently across features.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implemented Feature Details}
+\subsection{Donations, campaigns, and generated documents}
+Campaign pages present funding goals, progress, and contribution opportunities. Participants can give online, by check, or in kind, and payment workflows support card, wallet, and bank-transfer methods. Donation history, receipts, yearly tax summaries, anonymous giving, and gift-message options provide a complete donor experience. Campaign and donation activity is connected to participant notifications and administrator oversight.
+
+\subsection{Volunteer management}
+Volunteers maintain their profiles, availability, and skills; discover matching opportunities; and follow assignments and service hours. Administrators organize tasks, connect them with events, assign volunteers, track completion, review activity, and recognize service with certificates. Undoable task actions and participant notifications support clear, coordinated operations.
+
+\subsection{Events and attendance}
+Event organizers create and publish events with schedules, locations, districts, and ticket information. Participants register for free or paid events, receive tickets and confirmations, and can access event details. Administrators manage attendee lists and check-in, while attendance certificates recognize participation. Event-linked volunteer tasks coordinate service around event schedules.
+
+\subsection{Beneficiaries and program impact}
+Administrators coordinate beneficiary profiles, needs, community programs, enrollments, resource and service definitions, distributions, and impact assessments. Residents can explore open needs and offer assistance. Program teams track fulfillment and outcomes, connecting support activities to measurable community impact.
+
+\subsection{Civic issue reporting}
+Residents submit pothole, sidewalk, streetlight, and accessibility reports with descriptions, severity, district, optional photos, and precise map locations. Residents follow their submissions, while administrators review reports, update their status, coordinate volunteer assignments, and connect related duplicates. Urgency information helps the community prioritize safety, accessibility, and repeated reports.
+
+\subsection{Address search and maps}
+Location search helps participants find an address, choose a map result, select a point, or enter coordinates directly. Map-based reports make issue locations clear for residents, volunteers, and administrators, while repeated searches remain responsive.
+
+\subsection{Communication and administration}
+Participants receive relevant updates through email, SMS, push, and an in-app inbox. Report, event, campaign, donation, and volunteer activity keeps people informed, while delivery controls and administrator views support effective communication management. Administrators use a consolidated workspace to oversee the platform's major operational areas.
+
+\section{Design Patterns in the Platform}
+\label{sec:patterns}
+The platform applies complementary design patterns to organize creation, communication, behavior, access, workflows, and state. Each class diagram highlights the principal participants and their relationships.
+
+\subsection{Factory Method / Factory}
+\textbf{Application:} \texttt{DonationCreator} defines the creation contract. Its concrete donation factories create online, check, and in-kind contributions. \texttt{ReportCreator} selects specialized creators for pothole, sidewalk, streetlight, and accessibility reports. These factories keep type-specific construction organized and consistent.
+\mermaidfigure{diagrams/factory.png}{Mermaid class diagram of donation creation and its concrete products.}{.42}
+
+\subsection{Observer}
+\textbf{Application:} \texttt{Publisher} and \texttt{Subscriber} define notification relationships. Campaign, report, and volunteer-task publisher/subscriber pairs connect relevant changes to the people who follow them.
+\mermaidfigure{diagrams/observer.png}{Mermaid class diagram of the report-notification Observer participants.}{.46}
+
+\subsection{Strategy}
+\textbf{Application:} \texttt{PaymentStrategy} provides interchangeable payment and refund methods selected through \texttt{PaymentStrategies} and coordinated by \texttt{PaymentProcessor}. \texttt{NotificationStrategy} selects email, SMS, or push delivery, while \texttt{UrgencyStrategy} evaluates report priority using safety, accessibility, and report-count approaches.
+\mermaidfigure{diagrams/payment-strategy.png}{Mermaid class diagram of interchangeable payment strategies.}{.38}
+\mermaidfigure{diagrams/urgency-strategy.png}{Mermaid class diagram of report urgency strategies.}{.38}
+
+\subsection{Decorator}
+\textbf{Application:} \texttt{GiftMessageDecorator} and \texttt{AnonymousDonationDecorator} add receipt options around a donation. Report decorators enrich descriptions and urgency for near-school, near-hospital, accessibility-hazard, and photo-evidence conditions.
+\mermaidfigure{diagrams/donation-decorator.png}{Mermaid class diagram of donation receipt decorators.}{.42}
+\mermaidfigure{diagrams/report-decorator.png}{Mermaid class diagram of civic-report decorators.}{.38}
+
+\subsection{Singleton}
+\textbf{Application:} \texttt{DatabaseConnection} centralizes shared database-connection access through a private constructor and synchronized, lazy \texttt{getInstance()} method. Its connection-opening operation supports independent transactional work across the platform.
+\mermaidfigure{diagrams/singleton.png}{Mermaid class diagram of shared database access and transactional connections.}{.42}
+
+\subsection{Model--View--Controller (MVC)}
+\textbf{Application:} the browser views present participant workflows, REST controllers coordinate requests and authorization, and models and repositories organize domain state and persistence. Response records shape the information returned to each view. Together these layers provide a consistent client-and-service MVC architecture.
+\mermaidfigure{diagrams/mvc.png}{Mermaid class diagram of beneficiary controllers, domain models, and response views.}{.55}
+
+\subsection{Command}
+\textbf{Application:} \texttt{VolunteerCommand} packages volunteer and task actions behind \texttt{execute()} and \texttt{undo()} operations. \texttt{VolunteerCommandInvoker} coordinates assignments, hour logging, task completion, and cancellation so administrative actions follow a consistent workflow.
+\mermaidfigure{diagrams/command.png}{Mermaid class diagram of volunteer task commands and their receiver.}{.42}
+
+\subsection{Adapter}
+\textbf{Application:} \texttt{PaymentGateway} provides a common payment contract. \texttt{CardGatewayAdapter}, \texttt{WalletGatewayAdapter}, and \texttt{BankTransferGatewayAdapter} translate that contract for their respective payment clients. Notification adapters provide the same integration structure for message channels.
+\mermaidfigure{diagrams/adapter.png}{Mermaid class diagram of the card-payment Adapter and provider client.}{.40}
+
+\subsection{Facade}
+\textbf{Application:} \texttt{PaymentFacade} coordinates payment processing, records, refunds, and business reconciliation. \texttt{VolunteerFacade} brings volunteer registration, skills, tasks, assignments, hours, and certificates together behind a clear service boundary.
+\mermaidfigure{diagrams/facade.png}{Mermaid class diagram of payment orchestration through a Facade.}{.42}
+
+\subsection{Template Method}
+\textbf{Application:} \texttt{DocumentGenerator} defines a shared document-generation sequence using header, body, and footer steps. Receipt, tax-summary, ticket, attendance-certificate, and volunteer-certificate generators provide document-specific content within that workflow.
+\mermaidfigure{diagrams/template-method.png}{Mermaid class diagram of document-generation templates.}{.36}
+
+\subsection{State}
+\textbf{Application:} report and volunteer-task lifecycles use state-specific behavior. Report states guide assignment, work, resolution, and reopening; volunteer-task states manage capacity, completion, and cancellation. The current state shapes the actions available in each workflow.
+\mermaidfigure{diagrams/report-state.png}{Mermaid class diagram of the civic-report State pattern.}{.42}
+\mermaidfigure{diagrams/task-state.png}{Mermaid class diagram of volunteer-task states and transitions.}{.38}
+
+\subsection{Proxy}
+\textbf{Application:} \texttt{LocationSearchProxy} provides cached address search while delegating uncached requests to \texttt{PhotonLocationSearch}. \texttt{RateLimitedNotificationProxy} applies per-participant delivery controls while preserving the \texttt{NotificationStrategy} interface.
+\mermaidfigure{diagrams/proxy.png}{Mermaid class diagram of the address-search Proxy.}{.42}
+
+\subsection{Pattern coverage summary}
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.1cm}p{12.2cm}}
+\toprule
+\textbf{Pattern} & \textbf{Role in PotholeGo}\\
+\midrule
+Factory & Consistent creation of donation and report types.\\
+Observer & Targeted updates for campaign, report, and volunteer activity.\\
+Strategy & Selectable payment, notification, and report-priority behavior.\\
+Decorator & Optional receipt presentation and report-enrichment behavior.\\
+Singleton & Shared database-connection management.\\
+MVC & Separation of views, request coordination, and domain data.\\
+Command & Encapsulated volunteer and task actions with undo support.\\
+Adapter & Consistent boundaries for payment and notification providers.\\
+Facade & Unified entry points for payment and volunteer workflows.\\
+Template Method & Shared structure for generated participant documents.\\
+State & Lifecycle-specific behavior for reports and volunteer tasks.\\
+Proxy & Efficient location search and controlled notification delivery.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data Model and ERD}
+\subsection{Connected data model}
+The relational model connects participants, roles, districts, campaigns, contributions, payments, events, registrations, civic reports, volunteers, beneficiary programs, and notifications. Its relationships preserve the context needed to follow a contribution, event, service activity, report, or community outcome.
+
+The model also supports report subtypes and duplicate links; volunteer skills, assignments, and hours; beneficiary needs, offers, enrollments, distributions, and impact assessments; and payment and notification histories. Key relationships and domain constraints keep participant, operational, and outcome data consistent across the platform.
+
+\subsection{Entity relationship diagram}
+The following full-page ERD presents the platform's connected data entities and relationships.
+\clearpage
+\newgeometry{margin=.28in}
+\thispagestyle{empty}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\textwidth,height=.91\textheight,keepaspectratio]{schema-2.png}
+\caption{Entity relationship diagram (ERD).}
+\end{figure}
+\restoregeometry
+\clearpage
+
+\section{Administration}
+The administration workspace brings major service areas together for coordinated oversight. Administrators review civic reports, maintain campaigns and events, manage donations and refunds, support participant and volunteer activity, coordinate beneficiary programs, and monitor communication workflows.
+
+Summary views bring together fundraising and program activity. Dedicated management screens support status updates, assignments, event attendance, refunds, participant roles, notification channels, and service delivery.
+
+\section{Platform Experience}
+\subsection{Quality and consistency}
+The platform's modular services, role-aware workflows, and shared domain rules provide a consistent experience across community reporting, giving, events, volunteering, and beneficiary support.
+
+\subsection{Connected services}
+The platform connects participants, administrators, volunteers, partner services, and community programs through consistent workflows. Its service design brings together payment, location search, notifications, document generation, and program coordination to support end-to-end community activity.
+
+\subsection{Integrated workflows}
+Residents, volunteers, and administrators interact with shared information through role-aware experiences. Campaigns, civic reports, events, and beneficiary programs connect participation to measurable community outcomes.
+
+\section{Feature Screenshots}
+\label{sec:screenshots}
+The following capture slots identify representative public, resident, volunteer, and administrator experiences. Each caption describes the feature to show; the companion handoff guide provides capture guidance and filenames.
+
+\subsection{Public and resident flows}
+\screenshot{landing-campaigns.png}{Landing page and campaign highlights.}{Show the public landing page with campaign highlights and navigation.}
+\screenshot{login-session.png}{Account access and role-aware navigation.}{Show the sign-in experience or an authenticated header with role-appropriate navigation; do not show passwords.}
+\screenshot{donation-flow.png}{Donation choices and receipt.}{Show online, check, and in-kind contribution options, plus a completed receipt with safe demonstration data.}
+\screenshot{resident-panel.png}{Resident account and giving history.}{Show donation history, profile options, receipts, and yearly tax summary actions.}
+\screenshot{report-submission.png}{Civic report and location selection.}{Show a report form with issue type, district, severity, map/address selection, and optional photo controls using a synthetic location.}
+\screenshot{resident-report-list.png}{Resident report status view.}{Show the resident's report list or detail with its current status and available actions.}
+\screenshot{public-events.png}{Published event and registration.}{Show an event's type, schedule, location, and registration options.}
+\screenshot{beneficiary-needs.png}{Community needs and offers of help.}{Show open needs and the resident offer-help action with demonstration records.}
+
+\subsection{Administrator and volunteer flows}
+\screenshot{admin-overview.png}{Administrator overview.}{Show the overview with summary cards and service navigation.}
+\screenshot{admin-management.png}{Administrator management workspace.}{Show a representative management table with safe demonstration data.}
+\screenshot{admin-reports.png}{Civic report review.}{Show report details, status controls, volunteer assignment, and duplicate review.}
+\screenshot{volunteer-dashboard.png}{Volunteer profile and service activity.}{Show skills, assignments, logged hours, and certificate actions.}
+\screenshot{admin-volunteers.png}{Volunteer and task coordination.}{Show task assignment or skill matching with demonstration data.}
+\screenshot{event-attendance.png}{Event attendance management.}{Show an attendee list and check-in controls with demonstration registrations.}
+\screenshot{beneficiary-admin.png}{Beneficiary program coordination.}{Show enrollment, distribution, or impact assessment with synthetic records.}
+\screenshot{admin-payments-notifications.png}{Payment and communication oversight.}{Show a safe payment/refund or notification view; do not expose private transaction details.}
+
+\section{Conclusion}
+PotholeGo brings civic reporting, community giving, events, volunteer service, beneficiary programs, payments, notifications, and administration into one connected platform. Residents can report local concerns, support campaigns, participate in events, and respond to community needs. Volunteers can find meaningful assignments, track their service, and receive recognition. Administrators can coordinate the programs, people, and outcomes that sustain community impact.
+
+The design applies Factory, Observer, Strategy, Decorator, Singleton, MVC, Command, Adapter, Facade, Template Method, State, and Proxy patterns across these features. Together they organize specialized creation, targeted updates, interchangeable behavior, optional enhancements, shared services, clear application layers, undoable actions, integrated providers, unified workflows, reusable document steps, lifecycle transitions, and controlled access. These patterns support a cohesive, extensible foundation for the platform's community services.
+
+\end{document}

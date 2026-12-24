@@ -1,0 +1,40 @@
+\contentsline {section}{\numberline {1}Executive Summary}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Project vision}{1}{subsection.1.1}%
+\contentsline {section}{\numberline {2}System Architecture}{1}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Application structure}{1}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Authentication and authorization}{1}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Module overview}{2}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Implemented Feature Details}{2}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Donations, campaigns, and generated documents}{2}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Volunteer management}{2}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Events and attendance}{3}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Beneficiaries and program impact}{3}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Civic issue reporting}{3}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Address search and maps}{3}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Communication and administration}{3}{subsection.3.7}%
+\contentsline {section}{\numberline {4}Design Patterns in the Platform}{3}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Factory Method / Factory}{3}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Observer}{4}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Strategy}{4}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Decorator}{5}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Singleton}{6}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Model--View--Controller (MVC)}{7}{subsection.4.6}%
+\contentsline {subsection}{\numberline {4.7}Command}{8}{subsection.4.7}%
+\contentsline {subsection}{\numberline {4.8}Adapter}{8}{subsection.4.8}%
+\contentsline {subsection}{\numberline {4.9}Facade}{9}{subsection.4.9}%
+\contentsline {subsection}{\numberline {4.10}Template Method}{10}{subsection.4.10}%
+\contentsline {subsection}{\numberline {4.11}State}{10}{subsection.4.11}%
+\contentsline {subsection}{\numberline {4.12}Proxy}{11}{subsection.4.12}%
+\contentsline {subsection}{\numberline {4.13}Pattern coverage summary}{12}{subsection.4.13}%
+\contentsline {section}{\numberline {5}Data Model and ERD}{12}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Connected data model}{12}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Entity relationship diagram}{12}{subsection.5.2}%
+\contentsline {section}{\numberline {6}Administration}{14}{section.6}%
+\contentsline {section}{\numberline {7}Platform Experience}{14}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Quality and consistency}{14}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Connected services}{14}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Integrated workflows}{14}{subsection.7.3}%
+\contentsline {section}{\numberline {8}Feature Screenshots}{14}{section.8}%
+\contentsline {subsection}{\numberline {8.1}Public and resident flows}{14}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}Administrator and volunteer flows}{16}{subsection.8.2}%
+\contentsline {section}{\numberline {9}Conclusion}{18}{section.9}%

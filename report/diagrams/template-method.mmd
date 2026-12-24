@@ -1,0 +1,37 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/0-overview.mmd.
+classDiagram
+    direction TB
+    class DocumentGenerator {
+        <<abstract>>
+        +generate(data Map) String
+        #header(data Map)* String
+        #body(data Map)* String
+        #footer(data Map)* String
+    }
+    class ReceiptDocumentGenerator
+    class TaxDocumentGenerator
+    class TicketDocumentGenerator
+    class AttendanceCertificateGenerator
+    class VolunteerCertificateGenerator
+    DocumentGenerator <|-- ReceiptDocumentGenerator
+    DocumentGenerator <|-- TaxDocumentGenerator
+    DocumentGenerator <|-- TicketDocumentGenerator
+    DocumentGenerator <|-- AttendanceCertificateGenerator
+    DocumentGenerator <|-- VolunteerCertificateGenerator
+    style DocumentGenerator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

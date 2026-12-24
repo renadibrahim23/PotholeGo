@@ -1,0 +1,41 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/reports/11-location-proxy.mmd.
+classDiagram
+    direction LR
+    class ReportController {
+        -LocationSearch locationSearch
+        +locations(q, lat, lon, session) List~Place~
+    }
+    class LocationSearch {
+        <<interface>>
+        +search(query, centerLat, centerLon) List~Place~
+    }
+    class LocationSearchProxy {
+        -LocationSearch realSearch
+        -LinkedHashMap cache
+        +search(query, centerLat, centerLon) List~Place~
+    }
+    class PhotonLocationSearch {
+        +search(query, centerLat, centerLon) List~Place~
+    }
+    ReportController --> LocationSearch : calls
+    LocationSearch <|.. LocationSearchProxy
+    LocationSearch <|.. PhotonLocationSearch
+    LocationSearchProxy --> "1" LocationSearch : realSearch
+    style LocationSearchProxy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style LocationSearch fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

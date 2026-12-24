@@ -1,0 +1,19 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+---
+flowchart LR
+    Browser["React + Vite<br/>Feature pages"] -->|"HTTP / JSON"| API["Spring Boot REST<br/>Controllers"]
+    API --> Services["Services and facades<br/>Business rules"]
+    Services --> Repos["Repositories<br/>JDBC and transactions"]
+    Repos --> DB[("PostgreSQL<br/>database/schema.sql")]

@@ -1,0 +1,52 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/2-donations.mmd.
+classDiagram
+    direction TB
+    class DonationController
+    class DonationCreator {
+        <<interface>>
+        +createDonation(data Map) Donation
+    }
+    class OnlineDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class CheckDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class InkindDonationCreator {
+        +createDonation(data Map) Donation
+    }
+    class Donation {
+        <<abstract>>
+        +process() boolean
+        +getReceiptDetails() String
+    }
+    class OnlineDonation
+    class CheckDonation
+    class InKindDonation
+    DonationController ..> DonationCreator : selects by type
+    DonationCreator <|.. OnlineDonationCreator
+    DonationCreator <|.. CheckDonationCreator
+    DonationCreator <|.. InkindDonationCreator
+    OnlineDonationCreator ..> OnlineDonation : creates
+    CheckDonationCreator ..> CheckDonation : creates
+    InkindDonationCreator ..> InKindDonation : creates
+    Donation <|-- OnlineDonation
+    Donation <|-- CheckDonation
+    Donation <|-- InKindDonation
+    style DonationCreator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

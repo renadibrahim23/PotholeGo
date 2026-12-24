@@ -1,0 +1,40 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/2-donations.mmd.
+classDiagram
+    direction TB
+    direction TB
+    class PaymentController {
+        -PaymentFacade payments
+        +refund(id int, req RefundRequest) PaymentRecord
+    }
+    class PaymentFacade {
+        <<Facade>>
+        -PaymentRepository ledger
+        +charge(payer, method, strategy, amount, purpose, description) PaymentResult
+        +refund(paymentId int, reason String, admin User) PaymentRecord
+    }
+    class PaymentRepository {
+        +findAll() List~PaymentRecord~
+    }
+    class PaymentProcessor {
+        +process(payer User, amount double) PaymentResult
+    }
+    PaymentController --> PaymentFacade
+    PaymentFacade --> PaymentRepository : ledger
+    PaymentFacade ..> PaymentProcessor : charges and refunds
+    style PaymentFacade fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

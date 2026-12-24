@@ -1,0 +1,54 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/1-beneficiary.mmd.
+classDiagram
+    direction TB
+    class BeneficiaryController {
+        -BeneficiaryRepository beneficiaries
+        +getManagementData() ManagementData
+        +createNeed() BeneficiaryNeed
+        +updateNeedStatus() BeneficiaryNeed
+    }
+    class BeneficiaryRepository {
+        +findNeeds() List~BeneficiaryNeed~
+        +createNeed(need BeneficiaryNeed) BeneficiaryNeed
+        +updateNeedStatus(id int, status NeedStatus) Optional~BeneficiaryNeed~
+    }
+    class Beneficiary
+    class BeneficiaryNeed
+    class BeneficiaryNeedView {
+        <<record>>
+        +int id
+        +int beneficiaryId
+        +String category
+        +String description
+        +NeedPriority priority
+    }
+    class ManagementData {
+        <<record>>
+        +List~Beneficiary~ beneficiaries
+        +List~BeneficiaryNeed~ needs
+    }
+    BeneficiaryController --> BeneficiaryRepository
+    BeneficiaryController ..> BeneficiaryNeed : accepts and returns
+    BeneficiaryController ..> ManagementData : returns
+    BeneficiaryRepository ..> Beneficiary : maps
+    BeneficiaryRepository ..> BeneficiaryNeed : maps
+    BeneficiaryRepository ..> BeneficiaryNeedView : creates
+    ManagementData --> "*" Beneficiary
+    ManagementData --> "*" BeneficiaryNeed
+    style BeneficiaryController fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

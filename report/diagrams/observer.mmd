@@ -1,0 +1,43 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/reports/09-observer.mmd.
+classDiagram
+    direction LR
+    class Publisher {
+        <<interface>>
+        +subscribe(subscriber) void
+        +unsubscribe(subscriber) void
+        +notifySubscribers() void
+    }
+    class Subscriber {
+        <<interface>>
+        +update() void
+    }
+    class ReportPublisher {
+        -List~Subscriber~ subscribers
+        +subscribe(subscriber) void
+        +unsubscribe(subscriber) void
+        +notifySubscribers() void
+    }
+    class ReportSubscriber {
+        +update() void
+    }
+    Publisher <|.. ReportPublisher
+    Subscriber <|.. ReportSubscriber
+    ReportPublisher o-- "0..*" Subscriber : notifies
+    style ReportPublisher fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style ReportSubscriber fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

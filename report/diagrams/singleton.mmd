@@ -1,0 +1,42 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/0-overview.mmd and
+%% docs/class-diagrams/reports/02-persistence.mmd.
+classDiagram
+    direction TB
+    class DatabaseConnection {
+        <<Singleton>>
+        -DatabaseConnection instance$
+        -Connection connection
+        -DatabaseConnection()
+        +getInstance()$ DatabaseConnection
+        +openConnection()$ Connection
+    }
+    class Connection {
+        <<JDBC>>
+        +setAutoCommit(enabled) void
+        +commit() void
+        +rollback() void
+        +close() void
+    }
+    class ReportRepository {
+        -Connection connection
+        +findAll() List~ReportRow~
+    }
+    DatabaseConnection ..> Connection : opens
+    ReportRepository --> "1" Connection
+    style DatabaseConnection fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

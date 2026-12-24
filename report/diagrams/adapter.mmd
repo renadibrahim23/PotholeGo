@@ -1,0 +1,45 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/2-donations.mmd.
+classDiagram
+    direction TB
+    class PaymentStrategy {
+        <<interface>>
+        +pay(payer User, amount double) PaymentResult
+    }
+    class CardPaymentStrategy {
+        -PaymentGateway gateway
+        +pay(payer User, amount double) PaymentResult
+    }
+    class PaymentGateway {
+        <<interface>>
+        +charge(payer User, amount double) PaymentResult
+    }
+    class CardGatewayAdapter {
+        -CardProcessorClient client
+        +charge(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class CardProcessorClient {
+        +createCharge(customerEmail String, amountMinor long, currency String) Charge
+        +createRefund(chargeId String, amountMinor long) Refund
+    }
+    CardPaymentStrategy --> PaymentGateway : target
+    PaymentGateway <|.. CardGatewayAdapter
+    CardGatewayAdapter --> CardProcessorClient : adapts
+    style PaymentGateway fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style CardGatewayAdapter fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

@@ -1,0 +1,47 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/4-volunteers.mmd.
+classDiagram
+    direction LR
+    class VolunteerCommand {
+        <<interface>>
+        +execute() void
+        +undo() void
+    }
+    class AssignVolunteerCommand {
+        -VolunteerService receiver
+        -int taskId
+        -int volunteerId
+        +execute() void
+        +undo() void
+    }
+    class VolunteerCommandInvoker {
+        -Deque~VolunteerCommand~ history
+        +run(cmd VolunteerCommand) void
+        +undoLast() boolean
+    }
+    class VolunteerService {
+        <<interface>>
+        +assign(taskId int, volunteerId int) void
+        +unassign(taskId int, volunteerId int) void
+    }
+    class VolunteerRepository
+    VolunteerCommand <|.. AssignVolunteerCommand
+    VolunteerCommandInvoker o-- "*" VolunteerCommand : history
+    AssignVolunteerCommand --> VolunteerService : receiver
+    VolunteerService <|.. VolunteerRepository
+    style VolunteerCommand fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

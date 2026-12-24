@@ -1,0 +1,41 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/2-donations.mmd.
+classDiagram
+    direction TB
+    class Donation {
+        <<abstract>>
+        +generateReceipt() String
+        +getReceiptDetails() String
+    }
+    class DonationDecorator {
+        <<abstract>>
+        #Donation wrappee
+        +generateReceipt() String
+    }
+    class GiftMessageDecorator {
+        -String message
+        +generateReceipt() String
+    }
+    class AnonymousDonationDecorator {
+        +generateReceipt() String
+    }
+    Donation <|-- DonationDecorator
+    DonationDecorator o-- Donation : wraps
+    DonationDecorator <|-- GiftMessageDecorator
+    DonationDecorator <|-- AnonymousDonationDecorator
+    style DonationDecorator fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px

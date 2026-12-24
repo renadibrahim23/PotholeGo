@@ -1,0 +1,41 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: "16px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+%% Focused class excerpt from docs/class-diagrams/2-donations.mmd.
+classDiagram
+    direction TB
+    class PaymentStrategy {
+        <<interface>>
+        +pay(payer User, amount double) PaymentResult
+        +refund(transactionId String, amount double) RefundResult
+    }
+    class CardPaymentStrategy
+    class WalletPaymentStrategy
+    class BankTransferPaymentStrategy
+    class PaymentProcessor {
+        -PaymentStrategy strategy
+        +setStrategy(strategy PaymentStrategy) void
+        +process(payer User, amount double) PaymentResult
+    }
+    class PaymentStrategies {
+        +find(method String)$ Optional~PaymentStrategy~
+    }
+    PaymentStrategy <|.. CardPaymentStrategy
+    PaymentStrategy <|.. WalletPaymentStrategy
+    PaymentStrategy <|.. BankTransferPaymentStrategy
+    PaymentProcessor o-- PaymentStrategy
+    PaymentStrategies ..> PaymentStrategy : resolves method
+    style PaymentStrategy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
