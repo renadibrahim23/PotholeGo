@@ -33,20 +33,9 @@
 \newcommand{\mermaidfigure}[3]{%
   \begin{figure}[H]
     \centering
-    \includegraphics[width=.96\linewidth,height=#3\textheight,keepaspectratio]{#1}
+    \includegraphics[width=.94\linewidth,height=#3\textheight,keepaspectratio]{#1}
     \caption{#2}
   \end{figure}
-}
-\newcommand{\proxyfigure}[2]{%
-  \clearpage
-  \newgeometry{margin=.28in}
-  \begin{figure}[H]
-    \centering
-    \includegraphics[width=.96\textwidth,height=.82\textheight,keepaspectratio]{#1}
-    \caption{#2}
-  \end{figure}
-  \restoregeometry
-  \clearpage
 }
 
 \newcommand{\screenshot}[3]{%
@@ -166,11 +155,11 @@ The platform applies complementary design patterns to organize creation, communi
 
 \subsection{Factory Method / Factory}
 \textbf{Application:} \texttt{DonationCreator} defines the creation contract. Its concrete donation factories create online, check, and in-kind contributions. \texttt{ReportCreator} selects specialized creators for pothole, sidewalk, streetlight, and accessibility reports. These factories keep type-specific construction organized and consistent.
-\mermaidfigure{diagrams/factory.png}{Mermaid class diagram of donation creation and its concrete products.}{.42}
+\mermaidfigure{diagrams/factory.png}{Mermaid class diagram of donation creation and its concrete products.}{.38}
 
 \subsection{Observer}
 \textbf{Application:} \texttt{Publisher} and \texttt{Subscriber} define notification relationships. Campaign, report, and volunteer-task publisher/subscriber pairs connect relevant changes to the people who follow them.
-\mermaidfigure{diagrams/observer.png}{Mermaid class diagram of the report-notification Observer participants.}{.46}
+\mermaidfigure{diagrams/observer.png}{Mermaid class diagram of the report-notification Observer participants.}{.38}
 
 \subsection{Strategy}
 \textbf{Application:} \texttt{PaymentStrategy} provides interchangeable payment and refund methods selected through \texttt{PaymentStrategies} and coordinated by \texttt{PaymentProcessor}. \texttt{NotificationStrategy} selects email, SMS, or push delivery, while \texttt{UrgencyStrategy} evaluates report priority using safety, accessibility, and report-count approaches.
@@ -179,42 +168,42 @@ The platform applies complementary design patterns to organize creation, communi
 
 \subsection{Decorator}
 \textbf{Application:} \texttt{GiftMessageDecorator} and \texttt{AnonymousDonationDecorator} add receipt options around a donation. Report decorators enrich descriptions and urgency for near-school, near-hospital, accessibility-hazard, and photo-evidence conditions.
-\mermaidfigure{diagrams/donation-decorator.png}{Mermaid class diagram of donation receipt decorators.}{.42}
+\mermaidfigure{diagrams/donation-decorator.png}{Mermaid class diagram of donation receipt decorators.}{.38}
 \mermaidfigure{diagrams/report-decorator.png}{Mermaid class diagram of civic-report decorators.}{.38}
 
 \subsection{Singleton}
 \textbf{Application:} \texttt{DatabaseConnection} centralizes shared database-connection access through a private constructor and synchronized, lazy \texttt{getInstance()} method. Its connection-opening operation supports independent transactional work across the platform.
-\mermaidfigure{diagrams/singleton.png}{Mermaid class diagram of shared database access and transactional connections.}{.42}
+\mermaidfigure{diagrams/singleton.png}{Mermaid class diagram of shared database access and transactional connections.}{.38}
 
 \subsection{Model--View--Controller (MVC)}
 \textbf{Application:} the browser views present participant workflows, REST controllers coordinate requests and authorization, and models and repositories organize domain state and persistence. Response records shape the information returned to each view. Together these layers provide a consistent client-and-service MVC architecture.
-\mermaidfigure{diagrams/mvc.png}{Mermaid class diagram of beneficiary controllers, domain models, and response views.}{.55}
+\mermaidfigure{diagrams/mvc.png}{Mermaid class diagram of beneficiary controllers, domain models, and response views.}{.38}
 
 \subsection{Command}
 \textbf{Application:} \texttt{VolunteerCommand} packages volunteer and task actions behind \texttt{execute()} and \texttt{undo()} operations. \texttt{VolunteerCommandInvoker} coordinates assignments, hour logging, task completion, and cancellation so administrative actions follow a consistent workflow.
-\mermaidfigure{diagrams/command.png}{Mermaid class diagram of volunteer task commands and their receiver.}{.42}
+\mermaidfigure{diagrams/command.png}{Mermaid class diagram of volunteer task commands and their receiver.}{.38}
 
 \subsection{Adapter}
 \textbf{Application:} \texttt{PaymentGateway} provides a common payment contract. \texttt{CardGatewayAdapter}, \texttt{WalletGatewayAdapter}, and \texttt{BankTransferGatewayAdapter} translate that contract for their respective payment clients. Notification adapters provide the same integration structure for message channels.
-\mermaidfigure{diagrams/adapter.png}{Mermaid class diagram of the card-payment Adapter and provider client.}{.40}
+\mermaidfigure{diagrams/adapter.png}{Mermaid class diagram of the card-payment Adapter and provider client.}{.38}
 
 \subsection{Facade}
 \textbf{Application:} \texttt{PaymentFacade} coordinates payment processing, records, refunds, and business reconciliation. \texttt{VolunteerFacade} brings volunteer registration, skills, tasks, assignments, hours, and certificates together behind a clear service boundary.
-\mermaidfigure{diagrams/facade.png}{Mermaid class diagram of payment orchestration through a Facade.}{.42}
+\mermaidfigure{diagrams/facade.png}{Mermaid class diagram of payment orchestration through a Facade.}{.38}
 
 \subsection{Template Method}
 \textbf{Application:} \texttt{DocumentGenerator} defines a shared document-generation sequence using header, body, and footer steps. Receipt, tax-summary, ticket, attendance-certificate, and volunteer-certificate generators provide document-specific content within that workflow.
-\mermaidfigure{diagrams/template-method.png}{Mermaid class diagram of document-generation templates.}{.36}
+\mermaidfigure{diagrams/template-method.png}{Mermaid class diagram of document-generation templates.}{.38}
 
 \subsection{State}
 \textbf{Application:} report and volunteer-task lifecycles use state-specific behavior. Report states guide assignment, work, resolution, and reopening; volunteer-task states manage capacity, completion, and cancellation. The current state shapes the actions available in each workflow.
-\mermaidfigure{diagrams/report-state.png}{Mermaid class diagram of the civic-report State pattern.}{.42}
+\mermaidfigure{diagrams/report-state.png}{Mermaid class diagram of the civic-report State pattern.}{.38}
 \mermaidfigure{diagrams/task-state.png}{Mermaid class diagram of volunteer-task states and transitions.}{.38}
 
 \subsection{Proxy}
 \textbf{Application:} \texttt{LocationSearchProxy} provides cached address search while delegating uncached requests to \texttt{PhotonLocationSearch}. \texttt{NotificationSender} selects an email, SMS, or push channel through \texttt{NotificationStrategy}; each is wrapped by \texttt{RateLimitedNotificationProxy} for per-participant delivery controls.
-\proxyfigure{diagrams/proxy.png}{Class diagram of the location-search caching Proxy.}
-\proxyfigure{diagrams/notification-proxy.png}{Class diagram of the rate-limited notification Proxy.}
+\mermaidfigure{diagrams/proxy.png}{Class diagram of the location-search caching Proxy.}{.38}
+\mermaidfigure{diagrams/notification-proxy.png}{Class diagram of the rate-limited notification Proxy.}{.38}
 
 \subsection{Pattern coverage summary}
 \begin{table}[H]
