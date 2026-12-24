@@ -37,6 +37,17 @@
     \caption{#2}
   \end{figure}
 }
+\newcommand{\proxyfigure}[2]{%
+  \clearpage
+  \newgeometry{margin=.28in}
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=.96\textwidth,height=.82\textheight,keepaspectratio]{#1}
+    \caption{#2}
+  \end{figure}
+  \restoregeometry
+  \clearpage
+}
 
 \newcommand{\screenshot}[3]{%
   \begin{figure}[H]
@@ -63,8 +74,10 @@
 {\large CSE336: Software Design Patterns}\\[36pt]
 {\Large\bfseries Project Report}\\[8pt]
 {\large PotholeGo: Community Service and Civic Issue Management Platform}\\[22pt]
+\vspace*{0.3in}
 \href{https://github.com/renadibrahim23/PotholeGo}{\underline{Github Repository}}\\[12pt]
 \href{https://lucid.app/lucidchart/4fee7e5d-919f-4fe2-8c1f-c3a3ec2eb0ba/edit?invitationId=inv_99671bba-b078-4853-ba45-b62d53d2b6e0&page=0_0#}{\underline{Class Diagrams}}\\[36pt]
+\vspace*{0.3in}
 \begin{tabular}{@{}ll@{}}
 Esraa Mustafa \quad & \quad 23P0386\\
 Mohamed Morsi \quad & \quad 23P0097\\
@@ -72,7 +85,6 @@ Nada Serour \quad & \quad 23P0272\\
 Renad Ibrahim \quad & \quad 23P0292\\
 \end{tabular}
 \vfill
-{\small A connected platform for civic reporting and community support.}
 \end{titlepage}
 
 \hypersetup{pageanchor=true}
@@ -200,8 +212,9 @@ The platform applies complementary design patterns to organize creation, communi
 \mermaidfigure{diagrams/task-state.png}{Mermaid class diagram of volunteer-task states and transitions.}{.38}
 
 \subsection{Proxy}
-\textbf{Application:} \texttt{LocationSearchProxy} provides cached address search while delegating uncached requests to \texttt{PhotonLocationSearch}. \texttt{RateLimitedNotificationProxy} applies per-participant delivery controls while preserving the \texttt{NotificationStrategy} interface.
-\mermaidfigure{diagrams/proxy.png}{Mermaid class diagram of the address-search Proxy.}{.42}
+\textbf{Application:} \texttt{LocationSearchProxy} provides cached address search while delegating uncached requests to \texttt{PhotonLocationSearch}. \texttt{NotificationSender} selects an email, SMS, or push channel through \texttt{NotificationStrategy}; each is wrapped by \texttt{RateLimitedNotificationProxy} for per-participant delivery controls.
+\proxyfigure{diagrams/proxy.png}{Class diagram of the location-search caching Proxy.}
+\proxyfigure{diagrams/notification-proxy.png}{Class diagram of the rate-limited notification Proxy.}
 
 \subsection{Pattern coverage summary}
 \begin{table}[H]

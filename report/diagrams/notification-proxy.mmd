@@ -1,0 +1,41 @@
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: "18px"
+    primaryColor: "#EFF5FC"
+    primaryTextColor: "#132B49"
+    primaryBorderColor: "#4F6D91"
+    lineColor: "#435D78"
+    secondaryColor: "#E5F5F4"
+    tertiaryColor: "#FFFFFF"
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction TB
+    class NotificationStrategy {
+        <<interface>>
+        +send(to, msg) DeliveryResult
+    }
+    class RateLimitedNotificationProxy {
+        -NotificationStrategy realChannel
+        -int limit
+        -long windowMillis
+        -LongSupplier clock
+        -Map sentAt
+        +send(to, msg) DeliveryResult
+        -allow(userId) boolean
+        +getRealChannel() NotificationStrategy
+    }
+    class EmailStrategy
+    class SMSStrategy
+    class PushStrategy
+    NotificationStrategy <|.. RateLimitedNotificationProxy
+    NotificationStrategy <|.. EmailStrategy
+    NotificationStrategy <|.. SMSStrategy
+    NotificationStrategy <|.. PushStrategy
+    style RateLimitedNotificationProxy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style NotificationStrategy fill:#E5F5F4,stroke:#26736F,color:#14213E,stroke-width:2px

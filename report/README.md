@@ -10,9 +10,9 @@ Build the PDF from this directory with:
 latexmk -pdf -interaction=nonstopmode main.tex
 ```
 
-Mermaid figures can be regenerated with Mermaid CLI (`mmdc`). For example:
+Mermaid figures can be regenerated with Mermaid CLI (`mmdc`). Render at 3x scale for crisp figures. The Proxy pattern has separate diagrams for address-search caching and notification rate-limiting:
 
 ```powershell
-mmdc -i diagrams\factory.mmd -o images\diagrams\factory.png -e png
-mmdc -i ..\docs\class-diagrams\reports\09-observer.mmd -o images\diagrams\observer.png -e png
+mmdc -i diagrams\proxy.mmd -o images\diagrams\proxy.png -e png -s 3
+mmdc -i diagrams\notification-proxy.mmd -o images\diagrams\notification-proxy.png -e png -s 3
 ```

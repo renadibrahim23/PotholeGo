@@ -3,8 +3,8 @@ config:
   theme: base
   htmlLabels: false
   themeVariables:
-    fontFamily: Arial, sans-serif
-    fontSize: "16px"
+    fontFamily: "Arial, sans-serif"
+    fontSize: "20px"
     primaryColor: "#EFF5FC"
     primaryTextColor: "#132B49"
     primaryBorderColor: "#4F6D91"
@@ -14,9 +14,8 @@ config:
   class:
     hideEmptyMembersBox: true
 ---
-%% Focused class excerpt from docs/class-diagrams/reports/11-location-proxy.mmd.
 classDiagram
-    direction LR
+    direction TB
     class ReportController {
         -LocationSearch locationSearch
         +locations(q, lat, lon, session) List~Place~
@@ -27,15 +26,18 @@ classDiagram
     }
     class LocationSearchProxy {
         -LocationSearch realSearch
-        -LinkedHashMap cache
+        -Clock clock
+        -Map cache
         +search(query, centerLat, centerLon) List~Place~
     }
     class PhotonLocationSearch {
+        -HttpClient client
+        -String endpoint
         +search(query, centerLat, centerLon) List~Place~
     }
     ReportController --> LocationSearch : calls
     LocationSearch <|.. LocationSearchProxy
     LocationSearch <|.. PhotonLocationSearch
-    LocationSearchProxy --> "1" LocationSearch : realSearch
+    LocationSearchProxy --> "1" LocationSearch : delegates on cache miss
     style LocationSearchProxy fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
-    style LocationSearch fill:#FFF2C8,stroke:#9E6A09,color:#14213E,stroke-width:2px
+    style LocationSearch fill:#E5F5F4,stroke:#26736F,color:#14213E,stroke-width:2px
